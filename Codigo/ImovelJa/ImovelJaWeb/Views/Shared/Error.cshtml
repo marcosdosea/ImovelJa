@@ -1,25 +1,29 @@
 ﻿@model ErrorViewModel
 @{
-    ViewData["Title"] = "Error";
+    ViewData["Title"] = "Erro";
+    var mensagem = ViewData["ErrorMessage"] as string
+        ?? "Ocorreu um erro inesperado. Por favor, tente novamente em alguns minutos e, se o erro se repetir, entre em contato com o administrador do sistema.";
+    var problemaDeRegra = ViewData["Exception"] is Core.Service.ServiceException;
 }
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<div class="titulo-pagina">
+    <div>
+        <h1 class="@(problemaDeRegra ? "text-warning" : "text-danger")">
+            @(problemaDeRegra ? "Não foi possível concluir a operação" : "Erro ao processar sua requisição")
+        </h1>
+    </div>
+</div>
 
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
-    </p>
-}
+<div class="painel-formulario">
+    <p>@mensagem</p>
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+    @if (Model?.ShowRequestId == true)
+    {
+        <p class="text-muted"><small>Código da requisição: <code>@Model.RequestId</code></small></p>
+    }
+
+    <div class="acoes-formulario">
+        <a class="btn btn-outline-primary" href="javascript:history.back()">Voltar</a>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Ir para a página inicial</a>
+    </div>
+</div>
