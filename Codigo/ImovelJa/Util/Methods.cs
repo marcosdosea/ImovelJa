@@ -105,13 +105,14 @@ namespace Util
         }
 
         /// <summary>
-        /// Remove somente a pontuação do CNPJ (pontos, barra, hífen e espaços), mantendo as letras do CNPJ alfanumérico
+        /// Remove somente a pontuação do CNPJ (pontos, barra, hífen e espaços) e passa as letras para maiúsculas,
+        /// mantendo as letras do CNPJ alfanumérico
         /// </summary>
         /// <param name="cnpj">CNPJ com ou sem máscara</param>
-        /// <returns>CNPJ sem pontuação</returns>
+        /// <returns>CNPJ sem pontuação e com letras maiúsculas</returns>
         public static string NormalizarCnpj(string cnpj)
         {
-            return Regex.Replace(cnpj, @"[.\-/\s]", string.Empty);
+            return Regex.Replace(cnpj, @"[.\-/\s]", string.Empty).ToUpperInvariant();
         }
 
         /// <summary>
