@@ -237,6 +237,25 @@
 
     document.querySelectorAll("[data-valor-faltante]").forEach(ligarValorFaltante);
 
+    /* CNPJ alfanumérico: a Receita usa só letras maiúsculas, então o campo
+       com a classe campo-cnpj passa as letras para maiúsculas enquanto a
+       pessoa digita, sem mover o cursor. O servidor também converte, para o
+       que chegar por outro caminho, como a Web API. */
+    function ligarCampoCnpj(campo) {
+        campo.addEventListener("input", function() {
+            var maiusculo = campo.value.toUpperCase();
+            if (maiusculo === campo.value) {
+                return;
+            }
+            var inicio = campo.selectionStart;
+            var fim = campo.selectionEnd;
+            campo.value = maiusculo;
+            campo.setSelectionRange(inicio, fim);
+        });
+    }
+
+    document.querySelectorAll("input.campo-cnpj").forEach(ligarCampoCnpj);
+
     /* Janela que abre sozinha ao carregar a página, como a confirmação de
        plano ativado (Tela_005.1.1). O componente de janela é o do Bootstrap. */
     document.querySelectorAll(".modal[data-abrir-ao-carregar]").forEach(function(janela) {

@@ -29,9 +29,9 @@ namespace Util
         }
 
         /// <summary>
-        /// Retorna o CNPJ com a máscara de caracteres (00.000.000/0000-00)
+        /// Retorna o CNPJ com a máscara de caracteres (00.000.000/0000-00), numérico ou alfanumérico
         /// </summary>
-        /// <param name="cnpj">CNPJ somente com números</param>
+        /// <param name="cnpj">CNPJ sem pontuação</param>
         /// <returns>CNPJ formatado</returns>
         public static string PatternCnpj(string cnpj)
         {
@@ -105,7 +105,21 @@ namespace Util
         }
 
         /// <summary>
-        /// Valida o CNPJ pelos dígitos verificadores, com ou sem máscara. Os zeros à esquerda fazem parte do número
+        /// Remove somente a pontuação do CNPJ (pontos, barra, hífen e espaços) e passa as letras para maiúsculas,
+        /// mantendo as letras do CNPJ alfanumérico
+        /// </summary>
+        /// <param name="cnpj">CNPJ com ou sem máscara</param>
+        /// <returns>CNPJ sem pontuação e com letras maiúsculas</returns>
+        public static string NormalizarCnpj(string cnpj)
+        {
+            return Regex.Replace(cnpj, @"[.\-/\s]", string.Empty).ToUpperInvariant();
+        }
+
+        /// <summary>
+        /// Valida o CNPJ numérico ou alfanumérico pelos dígitos verificadores, com ou sem máscara.
+        /// As 12 primeiras posições aceitam letras maiúsculas e números, e os 2 dígitos verificadores são numéricos.
+        /// No cálculo, cada caractere vale o seu código ASCII menos 48, o que mantém o resultado do CNPJ só com números.
+        /// Os zeros à esquerda fazem parte do número
         /// </summary>
         /// <param name="cnpj">CNPJ com ou sem máscara</param>
         /// <returns>verdadeiro se o CNPJ for válido</returns>
@@ -113,41 +127,37 @@ namespace Util
         {
             int[] multiplicador1 = new int[12] { 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 };
             int[] multiplicador2 = new int[13] { 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 };
-            int soma;
-            int resto;
-            string digito;
-            string tempCnpj;
             if (string.IsNullOrWhiteSpace(cnpj))
                 return false;
 
-            cnpj = RemoveNaoNumericos(cnpj);
-            if (cnpj.Length != 14)
+            cnpj = NormalizarCnpj(cnpj);
+            if (!Regex.IsMatch(cnpj, "^[0-9A-Z]{12}[0-9]{2}$"))
                 return false;
 
             // sequências como 00.000.000/0000-00 passam no cálculo dos dígitos, mas não são CNPJs válidos
             if (TodosDigitosIguais(cnpj))
                 return false;
-            tempCnpj = cnpj.Substring(0, 12);
-            soma = 0;
-            for (int i = 0; i < 12; i++)
-                soma += int.Parse(tempCnpj[i].ToString()) * multiplicador1[i];
-            resto = (soma % 11);
-            if (resto < 2)
-                resto = 0;
-            else
-                resto = 11 - resto;
-            digito = resto.ToString();
-            tempCnpj = tempCnpj + digito;
-            soma = 0;
-            for (int i = 0; i < 13; i++)
-                soma += int.Parse(tempCnpj[i].ToString()) * multiplicador2[i];
-            resto = (soma % 11);
-            if (resto < 2)
-                resto = 0;
-            else
-                resto = 11 - resto;
-            digito = digito + resto.ToString();
-            return cnpj.EndsWith(digito);
+
+            string baseCnpj = cnpj.Substring(0, 12);
+            int digito1 = CalcularDigitoCnpj(baseCnpj, multiplicador1);
+            int digito2 = CalcularDigitoCnpj(baseCnpj + digito1, multiplicador2);
+            return cnpj.EndsWith($"{digito1}{digito2}");
+        }
+
+        /// <summary>
+        /// Calcula um dígito verificador do CNPJ pelo módulo 11
+        /// </summary>
+        /// <param name="baseCnpj">caracteres usados no cálculo</param>
+        /// <param name="multiplicadores">pesos de cada posição</param>
+        /// <returns>dígito verificador</returns>
+        private static int CalcularDigitoCnpj(string baseCnpj, int[] multiplicadores)
+        {
+            int soma = 0;
+            for (int i = 0; i < multiplicadores.Length; i++)
+                soma += (baseCnpj[i] - '0') * multiplicadores[i];
+
+            int resto = soma % 11;
+            return resto < 2 ? 0 : 11 - resto;
         }
 
         public static bool SoContemNumeros(string texto)
@@ -167,7 +177,7 @@ namespace Util
         /// <summary>
         /// Verifica se o texto é formado por um único dígito repetido
         /// </summary>
-        /// <param name="texto">texto somente com números</param>
+        /// <param name="texto">texto sem pontuação</param>
         /// <returns>verdadeiro se todos os caracteres forem iguais</returns>
         private static bool TodosDigitosIguais(string texto)
         {
