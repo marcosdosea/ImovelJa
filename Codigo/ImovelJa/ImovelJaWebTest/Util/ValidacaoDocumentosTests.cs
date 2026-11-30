@@ -58,6 +58,7 @@ public class ValidacaoDocumentosTests
     [DataRow("12.ABC.345/01DE-35")]
     [DataRow("A1B2C3D4E5F668")]
     [DataRow("00.ABC.DEF/0001-57")]
+    [DataRow("12.abc.345/01de-35")]
     public void ValidarCnpj_QuandoCnpjAlfanumericoValido_DeveRetornarVerdadeiro(string cnpj)
     {
         // Act
@@ -81,10 +82,10 @@ public class ValidacaoDocumentosTests
     }
 
     [TestMethod]
-    [DataRow("12abc34501de35")]
     [DataRow("12ABC#4501DE35")]
     [DataRow("12ABC34501DE3")]
-    public void ValidarCnpj_QuandoCnpjComLetraMinusculaCaractereInvalidoOuTamanhoErrado_DeveRetornarFalso(string cnpj)
+    [DataRow("12ÁBC34501DE35")]
+    public void ValidarCnpj_QuandoCnpjComCaractereInvalidoOuTamanhoErrado_DeveRetornarFalso(string cnpj)
     {
         // Act
         var valido = Methods.ValidarCnpj(cnpj);
@@ -97,7 +98,8 @@ public class ValidacaoDocumentosTests
     [DataRow("12.ABC.345/01DE-35", "12ABC34501DE35")]
     [DataRow("11.222.333/0001-81", "11222333000181")]
     [DataRow("12 ABC 345 01DE 35", "12ABC34501DE35")]
-    public void NormalizarCnpj_QuandoCnpjComPontuacao_DeveRemoverSomenteAPontuacao(string cnpj, string esperado)
+    [DataRow("12.abc.345/01de-35", "12ABC34501DE35")]
+    public void NormalizarCnpj_QuandoCnpjComPontuacaoOuMinusculas_DeveRemoverAPontuacaoEDeixarMaiusculo(string cnpj, string esperado)
     {
         // Act
         var normalizado = Methods.NormalizarCnpj(cnpj);
