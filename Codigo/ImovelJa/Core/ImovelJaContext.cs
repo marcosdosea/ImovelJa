@@ -19,6 +19,8 @@ public partial class ImovelJaContext : DbContext
 
     public virtual DbSet<Assinatura> Assinaturas { get; set; }
 
+    public virtual DbSet<FotoImovel> FotoImovels { get; set; }
+
     public virtual DbSet<Imovel> Imovels { get; set; }
 
     public virtual DbSet<Mensagem> Mensagems { get; set; }
@@ -105,6 +107,32 @@ public partial class ImovelJaContext : DbContext
                 .HasConstraintName("FK_Assinatura_Plano");
         });
 
+        modelBuilder.Entity<FotoImovel>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PRIMARY");
+
+            entity.ToTable("fotoImovel");
+
+            entity.HasIndex(e => e.IdImovel, "FK_FotoImovel_Imovel");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Arquivo)
+                .HasColumnType("mediumblob")
+                .HasColumnName("arquivo");
+            entity.Property(e => e.ArquivoMiniatura)
+                .HasComment("VERSÃO REDUZIDA DA IMAGEM, EXIBIDA NOS CARDS")
+                .HasColumnType("mediumblob")
+                .HasColumnName("arquivoMiniatura");
+            entity.Property(e => e.IdImovel).HasColumnName("idImovel");
+            entity.Property(e => e.OrdemExibicao)
+                .HasComment("POSIÇÃO DA FOTO NO ANÚNCIO")
+                .HasColumnName("ordemExibicao");
+
+            entity.HasOne(d => d.IdImovelNavigation).WithMany(p => p.FotoImovels)
+                .HasForeignKey(d => d.IdImovel)
+                .HasConstraintName("FK_FotoImovel_Imovel");
+        });
+
         modelBuilder.Entity<Imovel>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PRIMARY");
@@ -139,6 +167,9 @@ public partial class ImovelJaContext : DbContext
             entity.Property(e => e.Cidade)
                 .HasMaxLength(100)
                 .HasColumnName("cidade");
+            entity.Property(e => e.Complemento)
+                .HasMaxLength(100)
+                .HasColumnName("complemento");
             entity.Property(e => e.DataCadastro)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("datetime")
@@ -157,6 +188,9 @@ public partial class ImovelJaContext : DbContext
             entity.Property(e => e.Nome)
                 .HasMaxLength(150)
                 .HasColumnName("nome");
+            entity.Property(e => e.PontoReferencia)
+                .HasMaxLength(100)
+                .HasColumnName("pontoReferencia");
             entity.Property(e => e.QuantidadeBanheiros).HasColumnName("quantidadeBanheiros");
             entity.Property(e => e.QuantidadeQuartos).HasColumnName("quantidadeQuartos");
             entity.Property(e => e.QuantidadeVagasGaragem).HasColumnName("quantidadeVagasGaragem");
@@ -193,6 +227,8 @@ public partial class ImovelJaContext : DbContext
 
             entity.ToTable("mensagem");
 
+            entity.HasIndex(e => e.IdImovel, "FK_Mensagem_Imovel");
+
             entity.HasIndex(e => e.IdPessoaEnviou, "FK_Mensagem_PessoaEnviou");
 
             entity.HasIndex(e => e.IdPessoaRecebeu, "FK_Mensagem_PessoaRecebeu");
@@ -202,11 +238,23 @@ public partial class ImovelJaContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("datetime")
                 .HasColumnName("dataEnvio");
+            entity.Property(e => e.DataLeitura)
+                .HasComment("NULA ENQUANTO A MENSAGEM NÃO FOR LIDA")
+                .HasColumnType("datetime")
+                .HasColumnName("dataLeitura");
+            entity.Property(e => e.IdImovel)
+                .HasComment("IMÓVEL DO ANÚNCIO EM QUE A CONVERSA COMEÇOU")
+                .HasColumnName("idImovel");
             entity.Property(e => e.IdPessoaEnviou).HasColumnName("idPessoaEnviou");
             entity.Property(e => e.IdPessoaRecebeu).HasColumnName("idPessoaRecebeu");
             entity.Property(e => e.Texto)
                 .HasColumnType("text")
                 .HasColumnName("texto");
+
+            entity.HasOne(d => d.IdImovelNavigation).WithMany(p => p.Mensagems)
+                .HasForeignKey(d => d.IdImovel)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Mensagem_Imovel");
 
             entity.HasOne(d => d.IdPessoaEnviouNavigation).WithMany(p => p.MensagemIdPessoaEnviouNavigations)
                 .HasForeignKey(d => d.IdPessoaEnviou)
@@ -276,6 +324,11 @@ public partial class ImovelJaContext : DbContext
                 .HasMaxLength(11)
                 .IsFixedLength()
                 .HasColumnName("cpf");
+            entity.Property(e => e.DataCadastro)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasComment("DATA E HORA DA CRIAÇÃO DA CONTA")
+                .HasColumnType("datetime")
+                .HasColumnName("dataCadastro");
             entity.Property(e => e.DataNascimento)
                 .HasColumnType("date")
                 .HasColumnName("dataNascimento");

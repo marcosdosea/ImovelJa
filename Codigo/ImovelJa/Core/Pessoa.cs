@@ -27,6 +27,11 @@ public partial class Pessoa
     public DateTime? DataNascimento { get; set; }
 
     /// <summary>
+    /// DATA E HORA DA CRIAÇÃO DA CONTA
+    /// </summary>
+    public DateTime DataCadastro { get; set; }
+
+    /// <summary>
     /// A = ATIVO, B = BLOQUEADO
     /// </summary>
     public string Status { get; set; } = null!;

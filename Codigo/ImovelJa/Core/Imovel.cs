@@ -34,7 +34,11 @@ public partial class Imovel
 
     public string Rua { get; set; } = null!;
 
+    public string? Complemento { get; set; }
+
     public string Bairro { get; set; } = null!;
+
+    public string? PontoReferencia { get; set; }
 
     public string Cep { get; set; } = null!;
 
@@ -65,5 +69,9 @@ public partial class Imovel
 
     public virtual ICollection<Aluguel> Aluguels { get; set; } = new List<Aluguel>();
 
+    public virtual ICollection<FotoImovel> FotoImovels { get; set; } = new List<FotoImovel>();
+
     public virtual Pessoa IdPessoaProprietarioNavigation { get; set; } = null!;
+
+    public virtual ICollection<Mensagem> Mensagems { get; set; } = new List<Mensagem>();
 }
