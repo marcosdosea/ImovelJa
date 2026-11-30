@@ -4,7 +4,7 @@
 namespace Util
 {
     /// <summary>
-    /// Validação customizada para CNPJ
+    /// Validação customizada para CNPJ numérico ou alfanumérico
     /// </summary>
     public class CnpjAttribute : ValidationAttribute
     {
@@ -12,8 +12,7 @@ namespace Util
         {
             if (value == null || string.IsNullOrEmpty(value.ToString()))
                 return true;
-            var somenteNumeros = Methods.RemoveNaoNumericos(value.ToString()!);
-            return Methods.ValidarCnpj(somenteNumeros);
+            return Methods.ValidarCnpj(value.ToString()!);
         }
 
         public string GetErrorMessage() =>
