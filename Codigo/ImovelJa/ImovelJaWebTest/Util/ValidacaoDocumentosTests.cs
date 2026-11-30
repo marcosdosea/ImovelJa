@@ -31,14 +31,79 @@ public class ValidacaoDocumentosTests
 
     [TestMethod]
     [DataRow("0000000000019A")]
-    [DataRow("00.000.00A/0001-91")]
-    public void ValidarCnpj_QuandoCnpjComLetra_DeveRetornarFalsoSemLancarExcecao(string cnpj)
+    [DataRow("12ABC34501DEA5")]
+    public void ValidarCnpj_QuandoDigitoVerificadorTemLetra_DeveRetornarFalsoSemLancarExcecao(string cnpj)
     {
         // Act
         var valido = Methods.ValidarCnpj(cnpj);
 
         // Assert
         Assert.IsFalse(valido);
+    }
+
+    [TestMethod]
+    [DataRow("11222333000181")]
+    [DataRow("11.222.333/0001-81")]
+    public void ValidarCnpj_QuandoCnpjNumericoValido_DeveRetornarVerdadeiro(string cnpj)
+    {
+        // Act
+        var valido = Methods.ValidarCnpj(cnpj);
+
+        // Assert
+        Assert.IsTrue(valido);
+    }
+
+    [TestMethod]
+    [DataRow("12ABC34501DE35")]
+    [DataRow("12.ABC.345/01DE-35")]
+    [DataRow("A1B2C3D4E5F668")]
+    [DataRow("00.ABC.DEF/0001-57")]
+    public void ValidarCnpj_QuandoCnpjAlfanumericoValido_DeveRetornarVerdadeiro(string cnpj)
+    {
+        // Act
+        var valido = Methods.ValidarCnpj(cnpj);
+
+        // Assert
+        Assert.IsTrue(valido);
+    }
+
+    [TestMethod]
+    [DataRow("12ABC34501DE36")]
+    [DataRow("12.ABC.345/01DE-53")]
+    [DataRow("00.000.00A/0001-91")]
+    public void ValidarCnpj_QuandoCnpjAlfanumericoComDigitoVerificadorErrado_DeveRetornarFalso(string cnpj)
+    {
+        // Act
+        var valido = Methods.ValidarCnpj(cnpj);
+
+        // Assert
+        Assert.IsFalse(valido);
+    }
+
+    [TestMethod]
+    [DataRow("12abc34501de35")]
+    [DataRow("12ABC#4501DE35")]
+    [DataRow("12ABC34501DE3")]
+    public void ValidarCnpj_QuandoCnpjComLetraMinusculaCaractereInvalidoOuTamanhoErrado_DeveRetornarFalso(string cnpj)
+    {
+        // Act
+        var valido = Methods.ValidarCnpj(cnpj);
+
+        // Assert
+        Assert.IsFalse(valido);
+    }
+
+    [TestMethod]
+    [DataRow("12.ABC.345/01DE-35", "12ABC34501DE35")]
+    [DataRow("11.222.333/0001-81", "11222333000181")]
+    [DataRow("12 ABC 345 01DE 35", "12ABC34501DE35")]
+    public void NormalizarCnpj_QuandoCnpjComPontuacao_DeveRemoverSomenteAPontuacao(string cnpj, string esperado)
+    {
+        // Act
+        var normalizado = Methods.NormalizarCnpj(cnpj);
+
+        // Assert
+        Assert.AreEqual(esperado, normalizado);
     }
 
     [TestMethod]
@@ -70,8 +135,24 @@ public class ValidacaoDocumentosTests
     }
 
     [TestMethod]
+    [DataRow("12ABC34501DE35")]
+    [DataRow("12.ABC.345/01DE-35")]
+    public void CnpjAttribute_QuandoCnpjAlfanumericoValido_DeveSerValido(string cnpj)
+    {
+        // Arrange
+        var atributo = new CnpjAttribute();
+
+        // Act
+        var valido = atributo.IsValid(cnpj);
+
+        // Assert
+        Assert.IsTrue(valido);
+    }
+
+    [TestMethod]
     [DataRow("0000000000019A")]
     [DataRow("00000000000190")]
+    [DataRow("12.ABC.345/01DE-36")]
     public void CnpjAttribute_QuandoCnpjInvalido_DeveSerInvalidoSemLancarExcecao(string cnpj)
     {
         // Arrange
