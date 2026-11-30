@@ -1,5 +1,6 @@
 using Core;
 using Core.Service;
+using ImovelJaWeb.Filter;
 using Microsoft.EntityFrameworkCore;
 using Service;
 
@@ -16,6 +17,7 @@ namespace ImovelJaWeb
             {
                 options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(
                     nome => $"O campo {nome} deve ser um número.");
+                options.Filters.Add<CustomExceptionFilter>();
             });
 
             builder.Services.AddDbContext<ImovelJaContext>(options =>
