@@ -1,3 +1,4 @@
+using Core.DTO;
 using Core.Service;
 using ImovelJaAPI.Mappers;
 using ImovelJaAPI.Models;
@@ -16,10 +17,11 @@ namespace ImovelJaAPI.Controllers
             this.imovelService = imovelService;
         }
 
-        // GET: api/imoveis?termo=casa&localizacao=Itabaiana&tipos=C&tipos=A&valorMaximo=1500
+        // GET: api/imoveis?termo=casa&localizacao=Itabaiana&tipos=C&tipos=A&valorMaximo=1500&pagina=1&tamanhoPagina=10
         [HttpGet]
-        public ActionResult<IEnumerable<ImovelViewModel>> Get([FromQuery] ImovelFiltroViewModel filtro)
+        public ActionResult<PaginaDTO<ImovelViewModel>> Get([FromQuery] ImovelFiltroViewModel filtro)
         {
+            NormalizarPaginacao(filtro);
             ValidarIntervalos(filtro);
 
             if (!ModelState.IsValid)
@@ -27,8 +29,14 @@ namespace ImovelJaAPI.Controllers
                 return BadRequest(ModelState);
             }
 
-            var imoveis = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
-            return Ok(ImovelMapper.ToViewModel(imoveis));
+            var pagina = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
+            return Ok(new PaginaDTO<ImovelViewModel>
+            {
+                Itens = ImovelMapper.ToViewModel(pagina.Itens),
+                Total = pagina.Total,
+                Pagina = pagina.Pagina,
+                TamanhoPagina = pagina.TamanhoPagina
+            });
         }
 
         // GET: api/imoveis/5
@@ -43,6 +51,17 @@ namespace ImovelJaAPI.Controllers
             }
 
             return Ok(ImovelMapper.ToViewModel(imovel));
+        }
+
+        private static void NormalizarPaginacao(ImovelFiltroViewModel filtro)
+        {
+            if (filtro.Pagina < ImovelFiltroDTO.PaginaPadrao)
+                filtro.Pagina = ImovelFiltroDTO.PaginaPadrao;
+
+            if (filtro.TamanhoPagina < 1)
+                filtro.TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaPadrao;
+            else if (filtro.TamanhoPagina > ImovelFiltroDTO.TamanhoPaginaMaximo)
+                filtro.TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaMaximo;
         }
 
         private void ValidarIntervalos(ImovelFiltroViewModel filtro)

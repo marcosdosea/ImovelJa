@@ -225,11 +225,12 @@ namespace Service
 
         /// <summary>
         /// Busca os imoveis disponíveis para aluguel ou venda, de acordo com os critérios informados no filtro, 
-        /// não incluindo imóveis que não estão aprovados ou que já foram alugados ou vendidos
+        /// não incluindo imóveis que não estão aprovados ou que já foram alugados ou vendidos.
+        /// A página usa Skip e Take, ordenada do cadastro mais recente para o mais antigo
         /// </summary>
-        /// <param name="filtro">filtro de busca</param>
-        /// <returns>coleção de imóveis que atendem aos critérios</returns>
-        public IEnumerable<Imovel> GetByFiltro(ImovelFiltroDTO filtro)
+        /// <param name="filtro">filtro de busca, com a página e o tamanho da página</param>
+        /// <returns>página de imóveis que atendem aos critérios e o total de registros</returns>
+        public PaginaDTO<Imovel> GetByFiltro(ImovelFiltroDTO filtro)
         {
             var consulta = AnunciosPublicos();  
 
@@ -275,8 +276,32 @@ namespace Service
             {
                 consulta = consulta.Where(i => i.AreaTotal <= filtro.AreaMaxima.Value);
             }
-            
-            return consulta.AsNoTracking();
+
+            int pagina = filtro.Pagina < ImovelFiltroDTO.PaginaPadrao
+                ? ImovelFiltroDTO.PaginaPadrao
+                : filtro.Pagina;
+            int tamanho = filtro.TamanhoPagina < 1
+                ? ImovelFiltroDTO.TamanhoPaginaPadrao
+                : filtro.TamanhoPagina;
+            if (tamanho > ImovelFiltroDTO.TamanhoPaginaMaximo)
+                tamanho = ImovelFiltroDTO.TamanhoPaginaMaximo;
+
+            int total = consulta.Count();
+            var itens = consulta
+                .OrderByDescending(i => i.DataCadastro)
+                .ThenByDescending(i => i.Id)
+                .Skip((pagina - 1) * tamanho)
+                .Take(tamanho)
+                .AsNoTracking()
+                .ToList();
+
+            return new PaginaDTO<Imovel>
+            {
+                Itens = itens,
+                Total = total,
+                Pagina = pagina,
+                TamanhoPagina = tamanho
+            };
         }
     }
 }

@@ -6,7 +6,10 @@
     var filtro = ViewData["Filtro"] as ImovelFiltroViewModel ?? new ImovelFiltroViewModel();
     var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var total = ViewData["Total"] is int totalInformado ? totalInformado : Model.Count();
     var quantidade = Model.Count();
+    var tamanhoPagina = filtro.TamanhoPagina < 1 ? 10 : filtro.TamanhoPagina;
+    var totalPaginas = (int)Math.Ceiling(total / (double)tamanhoPagina);
     var tipos = new Dictionary<string, string>
     {
         ["A"] = "Apartamento",
@@ -16,7 +19,7 @@
         ["S"] = "Kitnet / Studio"
     };
 
-    var resumo = quantidade == 1 ? "1 imóvel encontrado" : $"{quantidade} imóveis encontrados";
+    var resumo = total == 1 ? "1 imóvel encontrado" : $"{total} imóveis encontrados";
     if (!string.IsNullOrWhiteSpace(filtro.Termo))
     {
         resumo += $" para \"{filtro.Termo}\"";
@@ -93,14 +96,20 @@
         <section>
             <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-            @if (ViewData.ModelState.IsValid && quantidade == 0)
+            @if (ViewData.ModelState.IsValid && total == 0)
             {
                 <p class="lista-vazia">Nenhum imóvel encontrado para os critérios informados</p>
             }
-            else if (quantidade > 0)
+            else if (total > 0)
             {
                 <p class="busca__contagem">@resumo</p>
 
+                @if (quantidade == 0)
+                {
+                    <p class="lista-vazia">Nenhum imóvel nesta página</p>
+                }
+                else
+                {
                 <ul class="busca__lista">
                     @foreach (var item in Model)
                     {
@@ -130,6 +139,30 @@
                         </li>
                     }
                 </ul>
+                }
+
+                @if (totalPaginas > 1)
+                {
+                    <nav class="busca__paginas" aria-label="Páginas da busca">
+                        @if (filtro.Pagina <= 1)
+                        {
+                            <button type="button" class="btn btn-outline-primary" disabled>Anterior</button>
+                        }
+                        else
+                        {
+                            <button type="submit" name="Pagina" value="@(filtro.Pagina - 1)" class="btn btn-outline-primary">Anterior</button>
+                        }
+                        <span class="busca__paginas-info">Página @filtro.Pagina de @totalPaginas</span>
+                        @if (filtro.Pagina >= totalPaginas)
+                        {
+                            <button type="button" class="btn btn-outline-primary" disabled>Próxima</button>
+                        }
+                        else
+                        {
+                            <button type="submit" name="Pagina" value="@(filtro.Pagina + 1)" class="btn btn-outline-primary">Próxima</button>
+                        }
+                    </nav>
+                }
             }
         </section>
     </div>
