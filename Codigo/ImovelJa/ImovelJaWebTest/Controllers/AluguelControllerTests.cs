@@ -1040,6 +1040,58 @@ public class AluguelControllerTests
             resultados[0].ErrorMessage);
     }
 
+    [TestMethod]
+    public void AluguelViewModel_QuandoContratoVazio_DeveSerInvalido()
+    {
+        // Arrange
+        var modelo = ObterModelo();
+        modelo.Contrato = ObterArquivo("", "contrato.pdf");
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.HasCount(1, resultados);
+        Assert.AreEqual("O contrato não pode estar vazio.", resultados[0].ErrorMessage);
+    }
+
+    [TestMethod]
+    public void AluguelViewModel_QuandoContratoComExtensaoTrocada_DeveSerInvalido()
+    {
+        // Arrange
+        var modelo = ObterModelo();
+        byte[] pngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        modelo.Contrato = new FormFile(new MemoryStream(pngBytes), 0, pngBytes.Length, "Contrato", "contrato.pdf");
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.HasCount(1, resultados);
+        Assert.AreEqual(
+            "A extensão do contrato não corresponde ao conteúdo do arquivo.",
+            resultados[0].ErrorMessage);
+    }
+
+    [TestMethod]
+    public void AluguelViewModel_QuandoContratoAcimaDeCincoMegabytes_DeveSerInvalido()
+    {
+        // Arrange
+        var modelo = ObterModelo();
+        var mock = new Mock<IFormFile>();
+        mock.Setup(f => f.Length).Returns(5 * 1024 * 1024 + 1);
+        mock.Setup(f => f.FileName).Returns("contrato.pdf");
+        mock.Setup(f => f.OpenReadStream()).Returns(() => new MemoryStream([0x25, 0x50, 0x44, 0x46, 0x2D]));
+        modelo.Contrato = mock.Object;
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.HasCount(1, resultados);
+        Assert.AreEqual("O contrato deve ter no máximo 5 MB.", resultados[0].ErrorMessage);
+    }
+
     private static List<ValidationResult> Validar(AluguelViewModel modelo)
     {
         var contexto = new ValidationContext(modelo);

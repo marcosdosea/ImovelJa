@@ -140,7 +140,7 @@ namespace ImovelJaWeb.Controllers
                 if (aluguel.ArquivoContrato == null || aluguel.ArquivoContrato.Length == 0)
                     return NotFound();
 
-                var tipo = TipoDoArquivo(aluguel.ArquivoContrato);
+                var tipo = Methods.TipoDoArquivo(aluguel.ArquivoContrato);
                 var nome = tipo == "application/pdf" ? "contrato.pdf" : "contrato";
                 return File(aluguel.ArquivoContrato, tipo, nome);
             }
@@ -357,22 +357,6 @@ namespace ImovelJaWeb.Controllers
                 return aluguel.IdPessoaInquilinoNavigation;
 
             return aluguel.IdPessoaInquilino == 0 ? null : pessoaService.Get(aluguel.IdPessoaInquilino);
-        }
-
-        private static string TipoDoArquivo(byte[] arquivo)
-        {
-            if (arquivo.Length >= 4
-                && arquivo[0] == 0x25 && arquivo[1] == 0x50 && arquivo[2] == 0x44 && arquivo[3] == 0x46)
-                return "application/pdf";
-
-            if (arquivo.Length >= 3 && arquivo[0] == 0xFF && arquivo[1] == 0xD8 && arquivo[2] == 0xFF)
-                return "image/jpeg";
-
-            if (arquivo.Length >= 8
-                && arquivo[0] == 0x89 && arquivo[1] == 0x50 && arquivo[2] == 0x4E && arquivo[3] == 0x47)
-                return "image/png";
-
-            return "application/octet-stream";
         }
     }
 }
