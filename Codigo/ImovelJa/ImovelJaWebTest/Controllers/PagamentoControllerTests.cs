@@ -609,6 +609,130 @@ public class PagamentoControllerTests
         Assert.AreEqual("application/pdf", arquivo.ContentType);
     }
 
+    [TestMethod]
+    public void Comprovante_QuandoArquivoEJpg_DeveDevolverImageJpeg()
+    {
+        // Arrange
+        var pagamento = ObterPagamento();
+        pagamento.Comprovante = [0xFF, 0xD8, 0xFF, 0xE0];
+        pagamentoServiceMock.Setup(service => service.Get(1)).Returns(pagamento);
+
+        // Act
+        var resultado = controller.Comprovante(1, IdInquilino);
+
+        // Assert
+        var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
+        Assert.AreEqual("image/jpeg", arquivo.ContentType);
+    }
+
+    [TestMethod]
+    public void Comprovante_QuandoArquivoEPng_DeveDevolverImagePng()
+    {
+        // Arrange
+        var pagamento = ObterPagamento();
+        pagamento.Comprovante = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        pagamentoServiceMock.Setup(service => service.Get(1)).Returns(pagamento);
+
+        // Act
+        var resultado = controller.Comprovante(1, IdInquilino);
+
+        // Assert
+        var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
+        Assert.AreEqual("image/png", arquivo.ContentType);
+    }
+
+    [TestMethod]
+    public void CreatePost_QuandoComprovanteComTipoInvalido_DeveRetornarOFormularioComErroSemGravar()
+    {
+        // Arrange
+        var arquivoInvalido = Arquivo([0x4D, 0x5A, 0x90, 0x00], "executavel.pdf");
+
+        // Act
+        var resultado = controller.Create(ObterModeloNovo(), arquivoInvalido, IdProprietario, false);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.IsInstanceOfType<PagamentoViewModel>(viewResult.ViewData.Model);
+        Assert.AreEqual("O comprovante deve ser um arquivo PDF, JPG ou PNG.", ObterMensagemDeErro());
+        pagamentoServiceMock.Verify(service => service.Create(It.IsAny<Pagamento>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CreatePost_QuandoComprovanteComExtensaoTrocada_DeveRetornarOFormularioComErroSemGravar()
+    {
+        // Arrange
+        var pngComExtensaoPdf = Arquivo([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "comprovante.pdf");
+
+        // Act
+        var resultado = controller.Create(ObterModeloNovo(), pngComExtensaoPdf, IdProprietario, false);
+
+        // Assert
+        Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.AreEqual("A extensão do comprovante não corresponde ao conteúdo do arquivo.", ObterMensagemDeErro());
+        pagamentoServiceMock.Verify(service => service.Create(It.IsAny<Pagamento>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CreatePost_QuandoComprovanteVazio_DeveRetornarOFormularioComErroSemGravar()
+    {
+        // Arrange
+        var arquivoVazio = Arquivo([], "vazio.pdf");
+
+        // Act
+        var resultado = controller.Create(ObterModeloNovo(), arquivoVazio, IdProprietario, false);
+
+        // Assert
+        Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.AreEqual("O comprovante não pode estar vazio.", ObterMensagemDeErro());
+        pagamentoServiceMock.Verify(service => service.Create(It.IsAny<Pagamento>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void CreatePost_QuandoComprovanteAcimaDoLimite_DeveRetornarOFormularioComErroSemGravar()
+    {
+        // Arrange
+        var arquivoGrande = Arquivo([0x25, 0x50, 0x44, 0x46, 0x2D], "grande.pdf", 5 * 1024 * 1024 + 1);
+
+        // Act
+        var resultado = controller.Create(ObterModeloNovo(), arquivoGrande, IdProprietario, false);
+
+        // Assert
+        Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.AreEqual("O comprovante deve ter no máximo 5 MB.", ObterMensagemDeErro());
+        pagamentoServiceMock.Verify(service => service.Create(It.IsAny<Pagamento>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void EditPost_QuandoComprovanteInvalido_DeveRetornarOFormularioComErroSemGravar()
+    {
+        // Arrange
+        var arquivoInvalido = Arquivo([0x4D, 0x5A, 0x90, 0x00], "comprovante.pdf");
+
+        // Act
+        var resultado = controller.Edit(ObterModelo(), arquivoInvalido, IdInquilino, false);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.IsInstanceOfType<PagamentoViewModel>(viewResult.ViewData.Model);
+        Assert.AreEqual("O comprovante deve ser um arquivo PDF, JPG ou PNG.", ObterMensagemDeErro());
+        pagamentoServiceMock.Verify(service => service.Edit(It.IsAny<Pagamento>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void EditPost_QuandoComprovanteAcimaDoLimite_DeveRetornarOFormularioComErroSemGravar()
+    {
+        // Arrange
+        var arquivoGrande = Arquivo([0x25, 0x50, 0x44, 0x46, 0x2D], "grande.pdf", 5 * 1024 * 1024 + 1);
+
+        // Act
+        var resultado = controller.Edit(ObterModelo(), arquivoGrande, IdInquilino, false);
+
+        // Assert
+        Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.AreEqual("O comprovante deve ter no máximo 5 MB.", ObterMensagemDeErro());
+        pagamentoServiceMock.Verify(service => service.Edit(It.IsAny<Pagamento>()), Times.Never);
+    }
+
     private string ObterMensagemDeErro()
     {
         var erros = controller.ModelState.Values.SelectMany(entrada => entrada.Errors).ToList();
@@ -689,10 +813,12 @@ public class PagamentoControllerTests
         };
     }
 
-    private static IFormFile Arquivo(byte[] bytes)
+    private static IFormFile Arquivo(byte[] bytes, string nome = "comprovante.pdf", long? tamanho = null)
     {
         var arquivo = new Mock<IFormFile>();
-        arquivo.Setup(item => item.Length).Returns(bytes.Length);
+        arquivo.Setup(item => item.Length).Returns(tamanho ?? bytes.Length);
+        arquivo.Setup(item => item.FileName).Returns(nome);
+        arquivo.Setup(item => item.OpenReadStream()).Returns(() => new MemoryStream(bytes));
         arquivo.Setup(item => item.CopyTo(It.IsAny<Stream>()))
             .Callback<Stream>(destino => destino.Write(bytes, 0, bytes.Length));
         return arquivo.Object;

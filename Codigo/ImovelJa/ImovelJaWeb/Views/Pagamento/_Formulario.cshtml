@@ -30,15 +30,18 @@
 
         <div asp-validation-summary="ModelOnly"></div>
 
-        <div class="comprovante-envio mb-3">
-            <svg class="comprovante-envio__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-            <label for="comprovante">Adicionar comprovante <small>(opcional)</small></label>
-            <input id="comprovante" name="comprovante" type="file" accept="image/jpeg,image/png,application/pdf,.pdf" aria-describedby="comprovante-dica" />
-            <small id="comprovante-dica">PDF, JPG ou PNG</small>
-            @if (Model.PossuiComprovante && Model.Id != 0)
-            {
-                <a asp-action="Comprovante" asp-route-id="@Model.Id" asp-route-idPessoa="@idPessoa" target="_blank" rel="noopener">Ver comprovante enviado</a>
-            }
+        <div class="mb-3">
+            <div class="comprovante-envio">
+                <svg class="comprovante-envio__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                <label for="comprovante">Adicionar comprovante <small>(opcional)</small></label>
+                <input id="comprovante" name="comprovante" type="file" accept="image/jpeg,image/png,application/pdf,.pdf" aria-describedby="comprovante-dica" />
+                <small id="comprovante-dica">PDF, JPG ou PNG (até 5 MB)</small>
+                @if (Model.PossuiComprovante && Model.Id != 0)
+                {
+                    <a asp-action="Comprovante" asp-route-id="@Model.Id" asp-route-idPessoa="@idPessoa" target="_blank" rel="noopener">Ver comprovante enviado</a>
+                }
+            </div>
+            @Html.ValidationMessage("comprovante")
         </div>
 
         <div class="mb-3">

@@ -183,5 +183,69 @@ namespace Util
         {
             return texto.All(c => c == texto[0]);
         }
+
+        /// <summary>
+        /// Identifica o tipo do arquivo pela assinatura dos primeiros bytes (magic bytes)
+        /// </summary>
+        /// <param name="inicio">primeiros bytes do arquivo</param>
+        /// <returns>tipo reconhecido ou nulo quando não corresponde a PDF, JPG ou PNG</returns>
+        public static TipoArquivo? IdentificarTipoArquivo(ReadOnlySpan<byte> inicio)
+        {
+            if (inicio.Length >= 4
+                && inicio[0] == 0x25 && inicio[1] == 0x50 && inicio[2] == 0x44 && inicio[3] == 0x46)
+                return TipoArquivo.Pdf;
+
+            if (inicio.Length >= 3 && inicio[0] == 0xFF && inicio[1] == 0xD8 && inicio[2] == 0xFF)
+                return TipoArquivo.Jpg;
+
+            if (inicio.Length >= 4
+                && inicio[0] == 0x89 && inicio[1] == 0x50 && inicio[2] == 0x4E && inicio[3] == 0x47)
+                return TipoArquivo.Png;
+
+            return null;
+        }
+
+        /// <summary>
+        /// Retorna o content-type (MIME) do arquivo com base nos primeiros bytes do conteúdo
+        /// </summary>
+        /// <param name="arquivo">conteúdo completo do arquivo</param>
+        /// <returns>MIME type correspondente ou application/octet-stream</returns>
+        public static string TipoDoArquivo(byte[]? arquivo)
+        {
+            if (arquivo == null || arquivo.Length == 0)
+                return "application/octet-stream";
+
+            return IdentificarTipoArquivo(arquivo) switch
+            {
+                TipoArquivo.Pdf => "application/pdf",
+                TipoArquivo.Jpg => "image/jpeg",
+                TipoArquivo.Png => "image/png",
+                _ => "application/octet-stream"
+            };
+        }
+
+        /// <summary>
+        /// Confere se a extensão do nome do arquivo corresponde ao tipo real detectado pelos bytes
+        /// </summary>
+        /// <param name="nomeArquivo">nome do arquivo enviado</param>
+        /// <param name="tipo">tipo identificado pela assinatura</param>
+        /// <returns>verdadeiro quando não há extensão ou ela corresponde ao tipo detectado</returns>
+        public static bool ExtensaoCorrespondeAoTipo(string? nomeArquivo, TipoArquivo tipo)
+        {
+            if (string.IsNullOrWhiteSpace(nomeArquivo))
+                return true;
+
+            var extensao = Path.GetExtension(nomeArquivo.Trim()).ToLowerInvariant();
+            if (string.IsNullOrEmpty(extensao))
+                return true;
+
+            return tipo switch
+            {
+                TipoArquivo.Pdf => extensao == ".pdf",
+                TipoArquivo.Jpg => extensao is ".jpg" or ".jpeg",
+                TipoArquivo.Png => extensao == ".png",
+                _ => false
+            };
+        }
     }
 }
