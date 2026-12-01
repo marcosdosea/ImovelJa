@@ -9,8 +9,10 @@ namespace Core.Service
     {
         uint Create(Imovel imovel);
         void Edit(Imovel imovel);
+        void Edit(Imovel imovel, IEnumerable<FotoImovel> fotos);
         void Delete(uint id);
         Imovel? Get(uint id);
+        IEnumerable<FotoImovel> GetFotos(uint idImovel);
         Imovel? GetPublico(uint id);
         Imovel? GetDoProprietario(uint id, uint idPessoa);
         IEnumerable<Imovel> GetAll();
