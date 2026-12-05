@@ -39,7 +39,7 @@ namespace ImovelJaAPI.Controllers
 
             if (imovel == null)
             {
-                return NotFound("Anúncio não encontrado.");
+                return NotFound(new { mensagem = "Anúncio não encontrado." });
             }
 
             return Ok(ImovelMapper.ToViewModel(imovel));
