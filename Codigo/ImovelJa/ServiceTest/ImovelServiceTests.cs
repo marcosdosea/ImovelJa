@@ -295,10 +295,10 @@ public class ImovelServiceTests
     public void Edit_QuandoImovelExiste_DeveManterADataDeEnvioOriginal()
     {
         // Arrange
-        var gravado = servicoImovel.Get(1);
-        Assert.IsNotNull(gravado);
+        var imovel = servicoImovel.Get(1);
 
-        var imovel = Copia(gravado);
+        Assert.IsNotNull(imovel);
+
         imovel.Nome = "Casa com 3 quartos e quintal no Centro";
         imovel.DataCadastro = new DateTime(2026, 11, 10, 8, 0, 0);
 
@@ -702,10 +702,9 @@ public class ImovelServiceTests
     public void Edit_QuandoDadosSaoAlterados_DeveGravarOsNovosDadosEManterProprietarioEValidacao()
     {
         // Arrange
-        var gravado = servicoImovel.Get(1);
-        Assert.IsNotNull(gravado);
+        var imovel = servicoImovel.Get(1);
+        Assert.IsNotNull(imovel);
 
-        var imovel = Copia(gravado);
         imovel.Nome = "Casa reformada no Centro";
         imovel.Descricao = "Casa com quintal e garagem coberta.";
         imovel.Valor = 1500m;
@@ -734,10 +733,9 @@ public class ImovelServiceTests
     public void Edit_QuandoStatusInformadoDiverge_DeveManterOStatusOriginal()
     {
         // Arrange: o anúncio 6 está pausado; a edição não pode retomá-lo (RN18)
-        var gravado = servicoImovel.Get(6);
-        Assert.IsNotNull(gravado);
+        var imovel = servicoImovel.Get(6);
+        Assert.IsNotNull(imovel);
 
-        var imovel = Copia(gravado);
         imovel.Nome = "Apartamento reformado nos Jardins";
         imovel.Status = "D";
 
@@ -1280,38 +1278,6 @@ public class ImovelServiceTests
         Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaPadrao, pagina.TamanhoPagina);
         Assert.AreEqual(2, pagina.Total);
         Assert.HasCount(2, pagina.Itens);
-    }
-
-    private static Imovel Copia(Imovel imovel)
-    {
-        return new Imovel
-        {
-            Id = imovel.Id,
-            Nome = imovel.Nome,
-            Descricao = imovel.Descricao,
-            Tipo = imovel.Tipo,
-            AreaTotal = imovel.AreaTotal,
-            QuantidadeBanheiros = imovel.QuantidadeBanheiros,
-            QuantidadeQuartos = imovel.QuantidadeQuartos,
-            QuantidadeVagasGaragem = imovel.QuantidadeVagasGaragem,
-            AreaCozinha = imovel.AreaCozinha,
-            AreaSala = imovel.AreaSala,
-            AreaQuintal = imovel.AreaQuintal,
-            AreaLavanderia = imovel.AreaLavanderia,
-            Rua = imovel.Rua,
-            Complemento = imovel.Complemento,
-            Bairro = imovel.Bairro,
-            PontoReferencia = imovel.PontoReferencia,
-            Cep = imovel.Cep,
-            Estado = imovel.Estado,
-            Cidade = imovel.Cidade,
-            Valor = imovel.Valor,
-            Finalidade = imovel.Finalidade,
-            Status = imovel.Status,
-            StatusValidacao = imovel.StatusValidacao,
-            DataCadastro = imovel.DataCadastro,
-            IdPessoaProprietario = imovel.IdPessoaProprietario
-        };
     }
 
     private static Imovel NovoImovel(uint idPessoa)

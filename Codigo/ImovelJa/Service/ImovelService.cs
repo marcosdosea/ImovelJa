@@ -81,6 +81,12 @@ namespace Service
             if (fotos != null)
                 ValidarAlteracaoDeFotos(imovel.Id, fotos);
 
+            var entrada = context.Entry(rastreado);
+            var proprietario = entrada.Property(i => i.IdPessoaProprietario).OriginalValue;
+            var status = entrada.Property(i => i.Status).OriginalValue;
+            var validacao = entrada.Property(i => i.StatusValidacao).OriginalValue;
+            var dataCadastro = entrada.Property(i => i.DataCadastro).OriginalValue;
+
             rastreado.Nome = imovel.Nome;
             rastreado.Descricao = imovel.Descricao;
             rastreado.Tipo = imovel.Tipo;
@@ -101,6 +107,10 @@ namespace Service
             rastreado.Cidade = imovel.Cidade;
             rastreado.Valor = imovel.Valor;
             rastreado.Finalidade = imovel.Finalidade;
+            rastreado.IdPessoaProprietario = proprietario;
+            rastreado.Status = status;
+            rastreado.StatusValidacao = validacao;
+            rastreado.DataCadastro = dataCadastro;
 
             if (fotos != null)
                 AplicarFotos(imovel.Id, fotos);
