@@ -928,6 +928,213 @@ public class ImovelServiceTests
     }
 
     [TestMethod]
+    public void Create_QuandoFotosSaoValidas_DeveGravarNaOrdemInformada()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        imovel.FotoImovels = new List<FotoImovel>
+        {
+            new FotoImovel { Arquivo = Jpeg(), ArquivoMiniatura = Jpeg(16) },
+            new FotoImovel { Arquivo = Png() },
+            new FotoImovel { Arquivo = Jpeg() }
+        };
+
+        // Act
+        var id = servicoImovel.Create(imovel);
+
+        // Assert
+        var fotos = servicoImovel.GetFotos(id).ToList();
+        Assert.HasCount(3, fotos);
+        CollectionAssert.AreEqual(
+            new uint[] { 1, 2, 3 },
+            fotos.Select(foto => foto.OrdemExibicao).ToList());
+        Assert.IsTrue(fotos.All(foto => foto.IdImovel == id));
+        Assert.IsNotNull(fotos[0].ArquivoMiniatura);
+        Assert.IsNull(fotos[1].ArquivoMiniatura);
+    }
+
+    [TestMethod]
+    public void Create_QuandoFotoNaoEhJpegNemPng_DeveLancarServiceExceptionENaoGravarOImovel()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        imovel.FotoImovels = new List<FotoImovel>
+        {
+            new FotoImovel { Arquivo = new byte[] { 0x47, 0x49, 0x46, 0x38 } }
+        };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoImovel.Create(imovel));
+
+        // Assert
+        Assert.AreEqual("A foto deve ser um arquivo JPEG ou PNG.", excecao.Message);
+        Assert.IsEmpty(servicoImovel.GetByProprietario(2));
+    }
+
+    [TestMethod]
+    public void Create_QuandoFotoExcedeOTamanhoMaximo_DeveLancarServiceException()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        imovel.FotoImovels = new List<FotoImovel> { new FotoImovel { Arquivo = Jpeg(5 * 1024 * 1024 + 1) } };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoImovel.Create(imovel));
+
+        // Assert
+        Assert.AreEqual("A foto deve ter no máximo 5 MB.", excecao.Message);
+        Assert.IsEmpty(servicoImovel.GetByProprietario(2));
+    }
+
+    [TestMethod]
+    public void Create_QuandoFotoEstaVazia_DeveLancarServiceException()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        imovel.FotoImovels = new List<FotoImovel> { new FotoImovel { Arquivo = Array.Empty<byte>() } };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoImovel.Create(imovel));
+
+        // Assert
+        Assert.AreEqual("A foto enviada está vazia.", excecao.Message);
+    }
+
+    [TestMethod]
+    public void Create_QuandoMiniaturaNaoEhImagem_DeveLancarServiceException()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        imovel.FotoImovels = new List<FotoImovel>
+        {
+            new FotoImovel { Arquivo = Jpeg(), ArquivoMiniatura = new byte[] { 1, 2, 3, 4 } }
+        };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoImovel.Create(imovel));
+
+        // Assert
+        Assert.AreEqual("A miniatura da foto deve ser um arquivo JPEG ou PNG.", excecao.Message);
+    }
+
+    [TestMethod]
+    public void Edit_QuandoFotosSaoInformadas_DeveRemoverAsAusentesManterAOrdemEIncluirAsNovas()
+    {
+        // Arrange
+        var id = servicoImovel.Create(ImovelComFotos(2));
+        var fotos = servicoImovel.GetFotos(id).ToList();
+        var imovel = servicoImovel.Get(id)!;
+        imovel.Nome = "Kitnet com fotos novas";
+
+        var mantida = fotos[2];
+        var primeira = fotos[0];
+
+        // Act
+        servicoImovel.Edit(imovel, new List<FotoImovel>
+        {
+            new FotoImovel { Id = mantida.Id },
+            new FotoImovel { Arquivo = Png() },
+            new FotoImovel { Id = primeira.Id, Arquivo = Jpeg(40) }
+        });
+
+        // Assert
+        var editado = servicoImovel.Get(id);
+        var atuais = servicoImovel.GetFotos(id).ToList();
+
+        Assert.IsNotNull(editado);
+        Assert.AreEqual("Kitnet com fotos novas", editado.Nome);
+        Assert.HasCount(3, atuais);
+        Assert.AreEqual(mantida.Id, atuais[0].Id);
+        Assert.AreEqual(1u, atuais[0].OrdemExibicao);
+        Assert.AreNotEqual(mantida.Id, atuais[1].Id);
+        Assert.AreNotEqual(primeira.Id, atuais[1].Id);
+        Assert.AreEqual(2u, atuais[1].OrdemExibicao);
+        Assert.AreEqual(primeira.Id, atuais[2].Id);
+        Assert.AreEqual(3u, atuais[2].OrdemExibicao);
+        Assert.HasCount(40, atuais[2].Arquivo);
+        Assert.IsFalse(contexto.FotoImovels.Any(foto => foto.Id == fotos[1].Id));
+    }
+
+    [TestMethod]
+    public void Edit_QuandoColecaoDeFotosVazia_DeveRemoverTodasAsFotos()
+    {
+        // Arrange
+        var id = servicoImovel.Create(ImovelComFotos(2));
+        var imovel = servicoImovel.Get(id)!;
+
+        // Act
+        servicoImovel.Edit(imovel, new List<FotoImovel>());
+
+        // Assert
+        Assert.IsNotNull(servicoImovel.Get(id));
+        Assert.IsEmpty(servicoImovel.GetFotos(id));
+    }
+
+    [TestMethod]
+    public void Edit_QuandoFotosNaoSaoInformadas_DeveManterAsFotosGravadas()
+    {
+        // Arrange
+        var id = servicoImovel.Create(ImovelComFotos(2));
+        var imovel = servicoImovel.Get(id)!;
+        imovel.Nome = "Kitnet mobiliada e reformada";
+
+        // Act
+        servicoImovel.Edit(imovel);
+
+        // Assert
+        Assert.AreEqual("Kitnet mobiliada e reformada", servicoImovel.Get(id)!.Nome);
+        Assert.HasCount(3, servicoImovel.GetFotos(id));
+    }
+
+    [TestMethod]
+    public void Edit_QuandoFotoNaoPertenceAoImovel_DeveLancarServiceException()
+    {
+        // Arrange
+        var id = servicoImovel.Create(ImovelComFotos(2));
+        var outro = NovoImovel(2);
+        outro.Id = 30;
+        outro.Nome = "Outro anúncio";
+        outro.Status = "D";
+        outro.StatusValidacao = "P";
+        outro.DataCadastro = new DateTime(2026, 8, 1);
+        contexto.Imovels.Add(outro);
+        contexto.FotoImovels.Add(new FotoImovel
+        {
+            Id = 90,
+            Arquivo = Jpeg(),
+            OrdemExibicao = 1,
+            IdImovel = 30
+        });
+        contexto.SaveChanges();
+
+        var imovel = servicoImovel.Get(id)!;
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(
+            () => servicoImovel.Edit(imovel, new List<FotoImovel> { new FotoImovel { Id = 90 } }));
+
+        // Assert
+        Assert.AreEqual("Foto não encontrada.", excecao.Message);
+        Assert.HasCount(3, servicoImovel.GetFotos(id));
+    }
+
+    [TestMethod]
+    public void Delete_QuandoImovelTemFotos_DeveExcluirOAnuncioEAsFotos()
+    {
+        // Arrange
+        var id = servicoImovel.Create(ImovelComFotos(2));
+        Assert.HasCount(3, servicoImovel.GetFotos(id));
+
+        // Act
+        servicoImovel.Delete(id);
+
+        // Assert
+        Assert.IsNull(servicoImovel.Get(id));
+        Assert.IsEmpty(servicoImovel.GetFotos(id));
+        Assert.IsFalse(contexto.FotoImovels.Any(foto => foto.IdImovel == id));
+    }
+
+    [TestMethod]
     public void GetByFiltro_QuandoHaMaisImoveisQueOTamanhoDaPagina_DeveRetornarAPaginaEOTotal()
     {
         // Arrange
@@ -1092,5 +1299,36 @@ public class ImovelServiceTests
             Finalidade = "A",
             IdPessoaProprietario = idPessoa
         };
+    }
+
+    private static Imovel ImovelComFotos(uint idPessoa)
+    {
+        var imovel = NovoImovel(idPessoa);
+        imovel.FotoImovels = new List<FotoImovel>
+        {
+            new FotoImovel { Arquivo = Jpeg() },
+            new FotoImovel { Arquivo = Png() },
+            new FotoImovel { Arquivo = Jpeg() }
+        };
+        return imovel;
+    }
+
+    private static byte[] Jpeg(int tamanho = 32)
+    {
+        var bytes = new byte[Math.Max(tamanho, 3)];
+        bytes[0] = 0xFF;
+        bytes[1] = 0xD8;
+        bytes[2] = 0xFF;
+        return bytes;
+    }
+
+    private static byte[] Png(int tamanho = 32)
+    {
+        var bytes = new byte[Math.Max(tamanho, 4)];
+        bytes[0] = 0x89;
+        bytes[1] = 0x50;
+        bytes[2] = 0x4E;
+        bytes[3] = 0x47;
+        return bytes;
     }
 }

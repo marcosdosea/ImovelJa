@@ -12,6 +12,8 @@ namespace Service
     {
         private readonly ImovelJaContext context;
 
+        private const int TamanhoMaximoFoto = 5 * 1024 * 1024;
+
         public ImovelService(ImovelJaContext context)
         {
             this.context = context;
@@ -19,11 +21,11 @@ namespace Service
 
         /// <summary>
         /// Cadastra um novo anúncio de imóvel, que fica pendente de validação pelo administrador,
-        /// registrando a data e a hora do envio
+        /// registrando a data e a hora do envio. As fotos informadas são gravadas na ordem da coleção
         /// </summary>
-        /// <param name="imovel">dados do imóvel</param>
+        /// <param name="imovel">dados do imóvel e, quando houver, as fotos em FotoImovels</param>
         /// <returns>id do imóvel criado</returns>
-        /// <exception cref="ServiceException">proprietário não encontrado ou limite de imóveis do plano atingido</exception>
+        /// <exception cref="ServiceException">proprietário não encontrado, limite de imóveis do plano atingido ou foto inválida</exception>
         public uint Create(Imovel imovel)
         {
             if (!context.Pessoas.Any(p => p.Id == imovel.IdPessoaProprietario))
@@ -33,6 +35,11 @@ namespace Service
             int quantidade = context.Imovels.Count(i => i.IdPessoaProprietario == imovel.IdPessoaProprietario);
             if (quantidade >= plano.LimiteImoveisAnunciados)
                 throw new ServiceException($"O plano {plano.Nome} permite no máximo {plano.LimiteImoveisAnunciados} imóvel(is) anunciado(s).");
+
+            var fotos = imovel.FotoImovels?.ToList() ?? new List<FotoImovel>();
+            ValidarFotos(fotos, true);
+            PrepararFotosNovas(fotos);
+            imovel.FotoImovels = fotos;
 
             imovel.Status = "D";
             imovel.StatusValidacao = "P";
@@ -44,26 +51,75 @@ namespace Service
         }
 
         /// <summary>
-        /// Edita os dados do anúncio, mantendo o proprietário, o status, a situação de validação e a data de envio
+        /// Edita os dados do anúncio, mantendo o proprietário, o status, a situação de validação e a data de envio.
+        /// As fotos já gravadas não são alteradas
         /// </summary>
         /// <param name="imovel">dados do imóvel</param>
         /// <exception cref="ServiceException">imóvel não encontrado</exception>
         public void Edit(Imovel imovel)
         {
-            var atual = context.Imovels.AsNoTracking().FirstOrDefault(i => i.Id == imovel.Id)
+            GravarEdicao(imovel, null);
+        }
+
+        /// <summary>
+        /// Edita os dados do anúncio e substitui as fotos pela coleção informada, na ordem recebida.
+        /// Fotos que não vierem na coleção são removidas. Uma coleção vazia remove todas as fotos
+        /// </summary>
+        /// <param name="imovel">dados do imóvel</param>
+        /// <param name="fotos">fotos que devem permanecer, seguidas das fotos novas</param>
+        /// <exception cref="ServiceException">imóvel não encontrado, foto não encontrada ou foto inválida</exception>
+        public void Edit(Imovel imovel, IEnumerable<FotoImovel> fotos)
+        {
+            GravarEdicao(imovel, fotos?.ToList() ?? new List<FotoImovel>());
+        }
+
+        private void GravarEdicao(Imovel imovel, List<FotoImovel>? fotos)
+        {
+            var rastreado = context.Imovels.FirstOrDefault(i => i.Id == imovel.Id)
                 ?? throw new ServiceException("Imóvel não encontrado.");
 
-            imovel.IdPessoaProprietario = atual.IdPessoaProprietario;
-            imovel.Status = atual.Status;
-            imovel.StatusValidacao = atual.StatusValidacao;
-            imovel.DataCadastro = atual.DataCadastro;
+            if (fotos != null)
+                ValidarAlteracaoDeFotos(imovel.Id, fotos);
 
-            context.Update(imovel);
+            var entrada = context.Entry(rastreado);
+            var proprietario = entrada.Property(i => i.IdPessoaProprietario).OriginalValue;
+            var status = entrada.Property(i => i.Status).OriginalValue;
+            var validacao = entrada.Property(i => i.StatusValidacao).OriginalValue;
+            var dataCadastro = entrada.Property(i => i.DataCadastro).OriginalValue;
+
+            rastreado.Nome = imovel.Nome;
+            rastreado.Descricao = imovel.Descricao;
+            rastreado.Tipo = imovel.Tipo;
+            rastreado.AreaTotal = imovel.AreaTotal;
+            rastreado.QuantidadeBanheiros = imovel.QuantidadeBanheiros;
+            rastreado.QuantidadeQuartos = imovel.QuantidadeQuartos;
+            rastreado.QuantidadeVagasGaragem = imovel.QuantidadeVagasGaragem;
+            rastreado.AreaCozinha = imovel.AreaCozinha;
+            rastreado.AreaSala = imovel.AreaSala;
+            rastreado.AreaQuintal = imovel.AreaQuintal;
+            rastreado.AreaLavanderia = imovel.AreaLavanderia;
+            rastreado.Rua = imovel.Rua;
+            rastreado.Complemento = imovel.Complemento;
+            rastreado.Bairro = imovel.Bairro;
+            rastreado.PontoReferencia = imovel.PontoReferencia;
+            rastreado.Cep = imovel.Cep;
+            rastreado.Estado = imovel.Estado;
+            rastreado.Cidade = imovel.Cidade;
+            rastreado.Valor = imovel.Valor;
+            rastreado.Finalidade = imovel.Finalidade;
+            rastreado.IdPessoaProprietario = proprietario;
+            rastreado.Status = status;
+            rastreado.StatusValidacao = validacao;
+            rastreado.DataCadastro = dataCadastro;
+
+            if (fotos != null)
+                AplicarFotos(imovel.Id, fotos);
+
             context.SaveChanges();
         }
 
         /// <summary>
-        /// Remove o anúncio do imóvel
+        /// Remove o anúncio do imóvel e as fotos gravadas para ele
         /// </summary>
         /// <param name="id">id do imóvel</param>
         /// <exception cref="ServiceException">imóvel com histórico de aluguel</exception>
@@ -75,6 +131,8 @@ namespace Service
                 if (context.Aluguels.Any(a => a.IdImovel == id))
                     throw new ServiceException("Não é possível excluir um imóvel com histórico de aluguel.");
 
+                var fotos = context.FotoImovels.Where(f => f.IdImovel == id).ToList();
+                context.RemoveRange(fotos);
                 context.Remove(imovel);
                 context.SaveChanges();
             }
@@ -88,6 +146,20 @@ namespace Service
         public Imovel? Get(uint id)
         {
             return context.Imovels.Find(id);
+        }
+
+        /// <summary>
+        /// Busca as fotos de um imóvel na ordem de exibição
+        /// </summary>
+        /// <param name="idImovel">id do imóvel</param>
+        /// <returns>fotos do imóvel, da primeira para a última</returns>
+        public IEnumerable<FotoImovel> GetFotos(uint idImovel)
+        {
+            return context.FotoImovels
+                .AsNoTracking()
+                .Where(f => f.IdImovel == idImovel)
+                .OrderBy(f => f.OrdemExibicao)
+                .ThenBy(f => f.Id);
         }
 
         /// <summary>
@@ -301,6 +373,116 @@ namespace Service
                 Pagina = pagina,
                 TamanhoPagina = tamanho
             };
+        }
+
+        private static void PrepararFotosNovas(List<FotoImovel> fotos)
+        {
+            uint ordem = 1;
+            foreach (var foto in fotos)
+            {
+                foto.Id = 0;
+                foto.IdImovelNavigation = null!;
+                foto.OrdemExibicao = ordem++;
+            }
+        }
+
+        private void ValidarAlteracaoDeFotos(uint idImovel, List<FotoImovel> fotos)
+        {
+            ValidarFotos(fotos, false);
+
+            var ids = fotos.Where(f => f.Id != 0).Select(f => f.Id).ToList();
+            if (ids.Count != ids.Distinct().Count())
+                throw new ServiceException("Foto não encontrada.");
+
+            if (ids.Count == 0)
+                return;
+
+            var existentes = context.FotoImovels
+                .AsNoTracking()
+                .Where(f => ids.Contains(f.Id))
+                .Select(f => new { f.Id, f.IdImovel })
+                .ToList();
+
+            if (existentes.Count != ids.Count || existentes.Any(f => f.IdImovel != idImovel))
+                throw new ServiceException("Foto não encontrada.");
+        }
+
+        private void AplicarFotos(uint idImovel, List<FotoImovel> fotos)
+        {
+            var atuais = context.FotoImovels.Where(f => f.IdImovel == idImovel).ToList();
+            var idsMantidos = fotos.Where(f => f.Id != 0).Select(f => f.Id).ToHashSet();
+            context.RemoveRange(atuais.Where(f => !idsMantidos.Contains(f.Id)));
+
+            uint ordem = 1;
+            foreach (var foto in fotos)
+            {
+                foto.OrdemExibicao = ordem++;
+                foto.IdImovel = idImovel;
+                foto.IdImovelNavigation = null!;
+
+                if (foto.Id == 0)
+                {
+                    context.Add(foto);
+                    continue;
+                }
+
+                var existente = atuais.First(f => f.Id == foto.Id);
+                existente.OrdemExibicao = foto.OrdemExibicao;
+                if (foto.Arquivo is { Length: > 0 })
+                {
+                    existente.Arquivo = foto.Arquivo;
+                    existente.ArquivoMiniatura = foto.ArquivoMiniatura;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Confere o conteúdo da imagem pelos primeiros bytes, como no validador de arquivos do Util
+        /// </summary>
+        private static void ValidarFotos(IEnumerable<FotoImovel> fotos, bool exigirArquivo)
+        {
+            foreach (var foto in fotos)
+            {
+                var arquivo = foto.Arquivo;
+                if (arquivo == null || arquivo.Length == 0)
+                {
+                    if (exigirArquivo || foto.Id == 0)
+                        throw new ServiceException("A foto enviada está vazia.");
+                }
+                else
+                {
+                    ValidarArquivoDeFoto(arquivo, "A foto");
+                }
+
+                if (foto.ArquivoMiniatura is { Length: > 0 })
+                    ValidarArquivoDeFoto(foto.ArquivoMiniatura, "A miniatura da foto");
+            }
+        }
+
+        private static void ValidarArquivoDeFoto(byte[] arquivo, string nome)
+        {
+            if (arquivo.Length > TamanhoMaximoFoto)
+                throw new ServiceException($"{nome} deve ter no máximo 5 MB.");
+
+            if (!EhJpeg(arquivo) && !EhPng(arquivo))
+                throw new ServiceException($"{nome} deve ser um arquivo JPEG ou PNG.");
+        }
+
+        private static bool EhJpeg(byte[] arquivo)
+        {
+            return arquivo.Length >= 3
+                && arquivo[0] == 0xFF
+                && arquivo[1] == 0xD8
+                && arquivo[2] == 0xFF;
+        }
+
+        private static bool EhPng(byte[] arquivo)
+        {
+            return arquivo.Length >= 4
+                && arquivo[0] == 0x89
+                && arquivo[1] == 0x50
+                && arquivo[2] == 0x4E
+                && arquivo[3] == 0x47;
         }
     }
 }
