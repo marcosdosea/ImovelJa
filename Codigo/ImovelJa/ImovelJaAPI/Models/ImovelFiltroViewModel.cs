@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Core.DTO;
 
 namespace ImovelJaAPI.Models
 {
@@ -36,5 +37,11 @@ namespace ImovelJaAPI.Models
         [Display(Name = "Área máxima")]
         [Range(0, 9999999999.99, ErrorMessage = "O campo {0} não pode ser negativo")]
         public decimal? AreaMaxima { get; set; }
+
+        [Display(Name = "Página")]
+        public int Pagina { get; set; } = ImovelFiltroDTO.PaginaPadrao;
+
+        [Display(Name = "Tamanho da página")]
+        public int TamanhoPagina { get; set; } = ImovelFiltroDTO.TamanhoPaginaPadrao;
     }
 }

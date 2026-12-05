@@ -250,7 +250,13 @@ public class ImovelControllerTests
         imovelServiceMock
             .Setup(service => service.GetByFiltro(
                 It.Is<ImovelFiltroDTO>(f => f.Termo == "casa" && f.ValorMaximo == 2000m)))
-            .Returns([ObterImovelPublico(3), ObterImovelPublico(6)]);
+            .Returns(new PaginaDTO<Imovel>
+            {
+                Itens = [ObterImovelPublico(3), ObterImovelPublico(6)],
+                Total = 2,
+                Pagina = 1,
+                TamanhoPagina = 10
+            });
 
         var filtro = new ImovelFiltroViewModel { Termo = "casa", ValorMaximo = 2000m };
 
@@ -273,12 +279,80 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
+    public void Search_QuandoTrocaDePagina_DeveManterOsFiltrosEInformarOTotal()
+    {
+        // Arrange
+        imovelServiceMock
+            .Setup(service => service.GetByFiltro(It.Is<ImovelFiltroDTO>(f =>
+                f.Termo == "casa" &&
+                f.Localizacao == "Centro" &&
+                f.Pagina == 2 &&
+                f.TamanhoPagina == ImovelFiltroDTO.TamanhoPaginaPadrao)))
+            .Returns(new PaginaDTO<Imovel>
+            {
+                Itens = [ObterImovelPublico(6)],
+                Total = 11,
+                Pagina = 2,
+                TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaPadrao
+            });
+
+        var filtro = new ImovelFiltroViewModel
+        {
+            Termo = "casa",
+            Localizacao = "Centro",
+            Pagina = 2
+        };
+
+        // Act
+        var resultado = controller.Search(filtro);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var imoveis = Assert.IsInstanceOfType<IEnumerable<ImovelViewModel>>(viewResult.ViewData.Model);
+
+        Assert.HasCount(1, imoveis);
+        Assert.AreEqual(6u, imoveis.First().Id);
+        Assert.AreEqual(11, viewResult.ViewData["Total"]);
+        Assert.AreSame(filtro, viewResult.ViewData["Filtro"]);
+        Assert.AreEqual(2, filtro.Pagina);
+        Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaPadrao, filtro.TamanhoPagina);
+    }
+
+    [TestMethod]
+    public void Search_QuandoOServiceCorrigeAPagina_DeveUsarOsValoresRetornados()
+    {
+        // Arrange
+        imovelServiceMock
+            .Setup(service => service.GetByFiltro(It.Is<ImovelFiltroDTO>(f =>
+                f.Pagina == 0 &&
+                f.TamanhoPagina == 80)))
+            .Returns(new PaginaDTO<Imovel>
+            {
+                Itens = Array.Empty<Imovel>(),
+                Total = 0,
+                Pagina = ImovelFiltroDTO.PaginaPadrao,
+                TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaMaximo
+            });
+
+        var filtro = new ImovelFiltroViewModel { Pagina = 0, TamanhoPagina = 80 };
+
+        // Act
+        var resultado = controller.Search(filtro);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.AreSame(filtro, viewResult.ViewData["Filtro"]);
+        Assert.AreEqual(ImovelFiltroDTO.PaginaPadrao, filtro.Pagina);
+        Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaMaximo, filtro.TamanhoPagina);
+    }
+
+    [TestMethod]
     public void Search_QuandoNaoHaResultados_DeveRetornarViewComColecaoVazia()
     {
         // Arrange
         imovelServiceMock
             .Setup(service => service.GetByFiltro(It.IsAny<ImovelFiltroDTO>()))
-            .Returns(Array.Empty<Imovel>());
+            .Returns(new PaginaDTO<Imovel> { Itens = Array.Empty<Imovel>(), Total = 0 });
 
         // Act
         var resultado = controller.Search(new ImovelFiltroViewModel { Termo = "castelo" });
