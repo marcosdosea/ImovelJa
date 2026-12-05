@@ -43,7 +43,7 @@ namespace ImovelJaWeb.Models
         public uint IdPessoaInquilino { get; set; }
 
         [Display(Name = "Contrato (PDF, JPG ou PNG)")]
-        [ArquivoContrato]
+        [ArquivoPermitido(TipoArquivo.Pdf | TipoArquivo.Jpg | TipoArquivo.Png, 5 * 1024 * 1024, NomeArquivo = "contrato")]
         public IFormFile? Contrato { get; set; }
 
         [Display(Name = "Contrato anexado")]
