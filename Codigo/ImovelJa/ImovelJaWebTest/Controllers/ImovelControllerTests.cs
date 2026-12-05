@@ -314,6 +314,36 @@ public class ImovelControllerTests
         Assert.AreEqual(6u, imoveis.First().Id);
         Assert.AreEqual(11, viewResult.ViewData["Total"]);
         Assert.AreSame(filtro, viewResult.ViewData["Filtro"]);
+        Assert.AreEqual(2, filtro.Pagina);
+        Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaPadrao, filtro.TamanhoPagina);
+    }
+
+    [TestMethod]
+    public void Search_QuandoOServiceCorrigeAPagina_DeveUsarOsValoresRetornados()
+    {
+        // Arrange
+        imovelServiceMock
+            .Setup(service => service.GetByFiltro(It.Is<ImovelFiltroDTO>(f =>
+                f.Pagina == 0 &&
+                f.TamanhoPagina == 80)))
+            .Returns(new PaginaDTO<Imovel>
+            {
+                Itens = Array.Empty<Imovel>(),
+                Total = 0,
+                Pagina = ImovelFiltroDTO.PaginaPadrao,
+                TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaMaximo
+            });
+
+        var filtro = new ImovelFiltroViewModel { Pagina = 0, TamanhoPagina = 80 };
+
+        // Act
+        var resultado = controller.Search(filtro);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        Assert.AreSame(filtro, viewResult.ViewData["Filtro"]);
+        Assert.AreEqual(ImovelFiltroDTO.PaginaPadrao, filtro.Pagina);
+        Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaMaximo, filtro.TamanhoPagina);
     }
 
     [TestMethod]

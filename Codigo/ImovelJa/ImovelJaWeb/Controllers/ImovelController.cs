@@ -1,5 +1,4 @@
 using Core;
-using Core.DTO;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
@@ -59,7 +58,6 @@ namespace ImovelJaWeb.Controllers
         // GET: ImovelController/Search?Termo=casa&ValorMaximo=2000&Pagina=2
         public ActionResult Search(ImovelFiltroViewModel filtro)
         {
-            NormalizarPaginacao(filtro);
             ValidarIntervalos(filtro);
             ViewData["Filtro"] = filtro;
 
@@ -70,6 +68,8 @@ namespace ImovelJaWeb.Controllers
             }
 
             var pagina = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
+            filtro.Pagina = pagina.Pagina;
+            filtro.TamanhoPagina = pagina.TamanhoPagina;
             ViewData["Total"] = pagina.Total;
             return View(ImovelMapper.ToViewModel(pagina.Itens));
         }
@@ -277,17 +277,6 @@ namespace ImovelJaWeb.Controllers
                 .Where(aluguel => aluguel.Status == "A")
                 .Select(aluguel => AluguelMapper.ToViewModel(aluguel, aluguel.IdImovelNavigation, null))
                 .ToList();
-        }
-
-        private static void NormalizarPaginacao(ImovelFiltroViewModel filtro)
-        {
-            if (filtro.Pagina < ImovelFiltroDTO.PaginaPadrao)
-                filtro.Pagina = ImovelFiltroDTO.PaginaPadrao;
-
-            if (filtro.TamanhoPagina < 1)
-                filtro.TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaPadrao;
-            else if (filtro.TamanhoPagina > ImovelFiltroDTO.TamanhoPaginaMaximo)
-                filtro.TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaMaximo;
         }
 
         private void ValidarIntervalos(ImovelFiltroViewModel filtro)

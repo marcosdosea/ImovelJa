@@ -292,8 +292,7 @@ namespace Service
                 .ThenByDescending(i => i.Id)
                 .Skip((pagina - 1) * tamanho)
                 .Take(tamanho)
-                .AsNoTracking()
-                .ToList();
+                .AsNoTracking();
 
             return new PaginaDTO<Imovel>
             {

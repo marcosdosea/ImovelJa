@@ -107,6 +107,32 @@ public class ImoveisControllerTests
     }
 
     [TestMethod]
+    public void Get_QuandoOServiceCorrigeAPagina_DeveDevolverOsValoresRetornados()
+    {
+        // Arrange
+        imovelServiceMock
+            .Setup(service => service.GetByFiltro(It.Is<ImovelFiltroDTO>(dto =>
+                dto.Pagina == 0 &&
+                dto.TamanhoPagina == 80)))
+            .Returns(new PaginaDTO<Imovel>
+            {
+                Itens = new List<Imovel>(),
+                Total = 0,
+                Pagina = ImovelFiltroDTO.PaginaPadrao,
+                TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaMaximo
+            });
+
+        // Act
+        var resultado = controller.Get(new ImovelFiltroViewModel { Pagina = 0, TamanhoPagina = 80 });
+
+        // Assert
+        var okResult = Assert.IsInstanceOfType<OkObjectResult>(resultado.Result);
+        var pagina = Assert.IsInstanceOfType<PaginaDTO<ImovelViewModel>>(okResult.Value);
+        Assert.AreEqual(ImovelFiltroDTO.PaginaPadrao, pagina.Pagina);
+        Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaMaximo, pagina.TamanhoPagina);
+    }
+
+    [TestMethod]
     public void Get_QuandoNenhumImovelAtendeAoFiltro_DeveRetornarOkComListaVazia()
     {
         // Arrange

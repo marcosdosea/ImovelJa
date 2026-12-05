@@ -21,7 +21,6 @@ namespace ImovelJaAPI.Controllers
         [HttpGet]
         public ActionResult<PaginaDTO<ImovelViewModel>> Get([FromQuery] ImovelFiltroViewModel filtro)
         {
-            NormalizarPaginacao(filtro);
             ValidarIntervalos(filtro);
 
             if (!ModelState.IsValid)
@@ -51,17 +50,6 @@ namespace ImovelJaAPI.Controllers
             }
 
             return Ok(ImovelMapper.ToViewModel(imovel));
-        }
-
-        private static void NormalizarPaginacao(ImovelFiltroViewModel filtro)
-        {
-            if (filtro.Pagina < ImovelFiltroDTO.PaginaPadrao)
-                filtro.Pagina = ImovelFiltroDTO.PaginaPadrao;
-
-            if (filtro.TamanhoPagina < 1)
-                filtro.TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaPadrao;
-            else if (filtro.TamanhoPagina > ImovelFiltroDTO.TamanhoPaginaMaximo)
-                filtro.TamanhoPagina = ImovelFiltroDTO.TamanhoPaginaMaximo;
         }
 
         private void ValidarIntervalos(ImovelFiltroViewModel filtro)
