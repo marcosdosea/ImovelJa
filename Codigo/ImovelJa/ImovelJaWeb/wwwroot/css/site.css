@@ -1454,6 +1454,19 @@ h1 {
     list-style: none;
 }
 
+.busca__paginas {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.busca__paginas-info {
+    color: var(--cor-texto-suave);
+    font-size: 0.875rem;
+}
+
 .card-imovel {
     display: flex;
     flex-direction: column;

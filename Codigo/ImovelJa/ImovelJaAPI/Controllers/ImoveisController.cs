@@ -1,3 +1,4 @@
+using Core.DTO;
 using Core.Service;
 using ImovelJaAPI.Mappers;
 using ImovelJaAPI.Models;
@@ -16,9 +17,9 @@ namespace ImovelJaAPI.Controllers
             this.imovelService = imovelService;
         }
 
-        // GET: api/imoveis?termo=casa&localizacao=Itabaiana&tipos=C&tipos=A&valorMaximo=1500
+        // GET: api/imoveis?termo=casa&localizacao=Itabaiana&tipos=C&tipos=A&valorMaximo=1500&pagina=1&tamanhoPagina=10
         [HttpGet]
-        public ActionResult<IEnumerable<ImovelViewModel>> Get([FromQuery] ImovelFiltroViewModel filtro)
+        public ActionResult<PaginaDTO<ImovelViewModel>> Get([FromQuery] ImovelFiltroViewModel filtro)
         {
             ValidarIntervalos(filtro);
 
@@ -27,8 +28,14 @@ namespace ImovelJaAPI.Controllers
                 return BadRequest(ModelState);
             }
 
-            var imoveis = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
-            return Ok(ImovelMapper.ToViewModel(imoveis));
+            var pagina = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
+            return Ok(new PaginaDTO<ImovelViewModel>
+            {
+                Itens = ImovelMapper.ToViewModel(pagina.Itens),
+                Total = pagina.Total,
+                Pagina = pagina.Pagina,
+                TamanhoPagina = pagina.TamanhoPagina
+            });
         }
 
         // GET: api/imoveis/5

@@ -359,7 +359,7 @@ public class ImovelServiceTests
         servicoImovel.Approve(1, true);
 
         // Assert
-        var imoveis = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Casa com 3 quartos" }).ToList();
+        var imoveis = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Casa com 3 quartos" }).Itens.ToList();
 
         Assert.HasCount(1, imoveis);
         Assert.AreEqual(1u, imoveis[0].Id);
@@ -372,7 +372,7 @@ public class ImovelServiceTests
         servicoImovel.Approve(2, false);
 
         // Assert
-        var imoveis = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Apartamento mobiliado" }).ToList();
+        var imoveis = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Apartamento mobiliado" }).Itens.ToList();
 
         Assert.IsNotNull(imoveis);
         Assert.IsEmpty(imoveis);
@@ -426,7 +426,7 @@ public class ImovelServiceTests
     {
         // Act
         var filtro = new ImovelFiltroDTO();
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
 
         // Assert
         Assert.HasCount(2, imoveis);
@@ -445,7 +445,7 @@ public class ImovelServiceTests
             ValorMaximo = 2000m,
             QuantidadeQuartos = 2
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.HasCount(1, imoveis);
         Assert.AreEqual(5u, imoveis.First().Id);
@@ -464,7 +464,7 @@ public class ImovelServiceTests
             ValorMaximo = 2000m,
             QuantidadeQuartos = 2
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.IsNotNull(imoveis);
         Assert.IsEmpty(imoveis);
@@ -480,7 +480,7 @@ public class ImovelServiceTests
             AreaMinima = 60m,
             AreaMaxima = 90m
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.HasCount(1, imoveis);
         CollectionAssert.AreEquivalent(
@@ -496,7 +496,7 @@ public class ImovelServiceTests
         {
             QuantidadeQuartos = 1
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.HasCount(1, imoveis);
         Assert.AreEqual(3u, imoveis.First().Id);
@@ -511,7 +511,7 @@ public class ImovelServiceTests
             ValorMinimo = 600m,
             ValorMaximo = 1000m
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.HasCount(1, imoveis);
         Assert.AreEqual(3u, imoveis.First().Id);
@@ -525,7 +525,7 @@ public class ImovelServiceTests
         {
             Tipos = new List<string> { "A" }
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.HasCount(1, imoveis);
         CollectionAssert.AreEquivalent(
@@ -541,7 +541,7 @@ public class ImovelServiceTests
         {
             Termo = "Studio"
         };
-        var imoveis = servicoImovel.GetByFiltro(filtro);
+        var imoveis = servicoImovel.GetByFiltro(filtro).Itens;
         // Assert
         Assert.HasCount(1, imoveis);
         Assert.AreEqual(3u, imoveis.First().Id);
@@ -913,7 +913,7 @@ public class ImovelServiceTests
     public void GetByFiltro_QuandoAnuncioEPausado_NaoDeveAparecerNaBuscaPublica()
     {
         // Arrange
-        var antes = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Apartamento 2 quartos" }).ToList();
+        var antes = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Apartamento 2 quartos" }).Itens.ToList();
         Assert.HasCount(1, antes);
         Assert.AreEqual(5u, antes[0].Id);
 
@@ -921,10 +921,156 @@ public class ImovelServiceTests
         servicoImovel.Pause(5, true);
 
         // Assert
-        var depois = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Apartamento 2 quartos" }).ToList();
+        var depois = servicoImovel.GetByFiltro(new ImovelFiltroDTO { Termo = "Apartamento 2 quartos" }).Itens.ToList();
         Assert.IsNotNull(depois);
         Assert.IsEmpty(depois);
         Assert.IsNull(servicoImovel.GetPublico(5));
+    }
+
+    [TestMethod]
+    public void GetByFiltro_QuandoHaMaisImoveisQueOTamanhoDaPagina_DeveRetornarAPaginaEOTotal()
+    {
+        // Arrange
+        for (uint id = 10; id <= 14; id++)
+        {
+            contexto.Imovels.Add(new Imovel
+            {
+                Id = id,
+                Nome = $"Casa {id}",
+                Tipo = "C",
+                Rua = "Rua A",
+                Bairro = "Centro",
+                Cep = "49500000",
+                Cidade = "Itabaiana",
+                Estado = "Sergipe",
+                Valor = 1000m,
+                Finalidade = "A",
+                Status = "D",
+                StatusValidacao = "A",
+                DataCadastro = new DateTime(2026, 8, 1).AddDays(id),
+                IdPessoaProprietario = 1
+            });
+        }
+        contexto.SaveChanges();
+
+        var filtro = new ImovelFiltroDTO { Pagina = 1, TamanhoPagina = 3 };
+
+        // Act
+        var primeira = servicoImovel.GetByFiltro(filtro);
+        filtro.Pagina = 2;
+        var segunda = servicoImovel.GetByFiltro(filtro);
+        filtro.Pagina = 3;
+        var terceira = servicoImovel.GetByFiltro(filtro);
+
+        // Assert
+        Assert.AreEqual(7, primeira.Total);
+        Assert.AreEqual(3, primeira.TamanhoPagina);
+        Assert.AreEqual(1, primeira.Pagina);
+        CollectionAssert.AreEqual(
+            new uint[] { 14, 13, 12 },
+            primeira.Itens.Select(imovel => imovel.Id).ToList());
+
+        Assert.AreEqual(7, segunda.Total);
+        CollectionAssert.AreEqual(
+            new uint[] { 11, 10, 5 },
+            segunda.Itens.Select(imovel => imovel.Id).ToList());
+
+        Assert.AreEqual(7, terceira.Total);
+        CollectionAssert.AreEqual(
+            new uint[] { 3 },
+            terceira.Itens.Select(imovel => imovel.Id).ToList());
+    }
+
+    [TestMethod]
+    public void GetByFiltro_QuandoTrocaDePagina_DeveManterOsFiltros()
+    {
+        // Arrange
+        contexto.Imovels.AddRange(
+            new Imovel
+            {
+                Id = 20,
+                Nome = "Apartamento novo nos Jardins",
+                Tipo = "A",
+                QuantidadeQuartos = 2,
+                Rua = "Rua das Acácias, 10",
+                Bairro = "Jardins",
+                Cep = "49025000",
+                Cidade = "Aracaju",
+                Estado = "Sergipe",
+                Valor = 1600m,
+                Finalidade = "A",
+                Status = "D",
+                StatusValidacao = "A",
+                DataCadastro = new DateTime(2026, 9, 1),
+                IdPessoaProprietario = 1
+            },
+            new Imovel
+            {
+                Id = 21,
+                Nome = "Apartamento antigo nos Jardins",
+                Tipo = "A",
+                QuantidadeQuartos = 2,
+                Rua = "Rua das Acácias, 20",
+                Bairro = "Jardins",
+                Cep = "49025000",
+                Cidade = "Aracaju",
+                Estado = "Sergipe",
+                Valor = 1300m,
+                Finalidade = "A",
+                Status = "D",
+                StatusValidacao = "A",
+                DataCadastro = new DateTime(2026, 8, 1),
+                IdPessoaProprietario = 1
+            },
+            new Imovel
+            {
+                Id = 22,
+                Nome = "Casa nos Jardins",
+                Tipo = "C",
+                Rua = "Rua das Acácias, 30",
+                Bairro = "Jardins",
+                Cep = "49025000",
+                Cidade = "Aracaju",
+                Estado = "Sergipe",
+                Valor = 2000m,
+                Finalidade = "A",
+                Status = "D",
+                StatusValidacao = "A",
+                DataCadastro = new DateTime(2026, 10, 1),
+                IdPessoaProprietario = 1
+            });
+        contexto.SaveChanges();
+
+        var filtro = new ImovelFiltroDTO
+        {
+            Localizacao = "Jardins",
+            Tipos = new List<string> { "A" },
+            Pagina = 2,
+            TamanhoPagina = 2
+        };
+
+        // Act
+        var pagina = servicoImovel.GetByFiltro(filtro);
+
+        // Assert
+        Assert.AreEqual(3, pagina.Total);
+        Assert.AreEqual(2, pagina.Pagina);
+        Assert.HasCount(1, pagina.Itens);
+        Assert.IsTrue(pagina.Itens.All(imovel => imovel.Bairro == "Jardins" && imovel.Tipo == "A"));
+        Assert.AreEqual(5u, pagina.Itens.First().Id);
+    }
+
+    [TestMethod]
+    public void GetByFiltro_QuandoPaginaNaoInformada_DeveUsarAPrimeiraPaginaComDezRegistros()
+    {
+        // Act
+        var pagina = servicoImovel.GetByFiltro(new ImovelFiltroDTO());
+
+        // Assert
+        Assert.AreEqual(1, pagina.Pagina);
+        Assert.AreEqual(ImovelFiltroDTO.TamanhoPaginaPadrao, pagina.TamanhoPagina);
+        Assert.AreEqual(2, pagina.Total);
+        Assert.HasCount(2, pagina.Itens);
     }
 
     private static Imovel NovoImovel(uint idPessoa)
