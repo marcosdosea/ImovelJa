@@ -75,13 +75,18 @@ namespace Service
 
         private void GravarEdicao(Imovel imovel, List<FotoImovel>? fotos)
         {
-            var atual = context.Imovels.AsNoTracking().FirstOrDefault(i => i.Id == imovel.Id)
+            var rastreado = context.Imovels.FirstOrDefault(i => i.Id == imovel.Id)
                 ?? throw new ServiceException("Imóvel não encontrado.");
 
             if (fotos != null)
                 ValidarAlteracaoDeFotos(imovel.Id, fotos);
 
-            var rastreado = context.Imovels.First(i => i.Id == imovel.Id);
+            var entrada = context.Entry(rastreado);
+            var proprietario = entrada.Property(i => i.IdPessoaProprietario).OriginalValue;
+            var status = entrada.Property(i => i.Status).OriginalValue;
+            var validacao = entrada.Property(i => i.StatusValidacao).OriginalValue;
+            var dataCadastro = entrada.Property(i => i.DataCadastro).OriginalValue;
+
             rastreado.Nome = imovel.Nome;
             rastreado.Descricao = imovel.Descricao;
             rastreado.Tipo = imovel.Tipo;
@@ -102,10 +107,10 @@ namespace Service
             rastreado.Cidade = imovel.Cidade;
             rastreado.Valor = imovel.Valor;
             rastreado.Finalidade = imovel.Finalidade;
-            rastreado.IdPessoaProprietario = atual.IdPessoaProprietario;
-            rastreado.Status = atual.Status;
-            rastreado.StatusValidacao = atual.StatusValidacao;
-            rastreado.DataCadastro = atual.DataCadastro;
+            rastreado.IdPessoaProprietario = proprietario;
+            rastreado.Status = status;
+            rastreado.StatusValidacao = validacao;
+            rastreado.DataCadastro = dataCadastro;
 
             if (fotos != null)
                 AplicarFotos(imovel.Id, fotos);
