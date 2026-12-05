@@ -33,7 +33,7 @@ namespace ImovelJaAPI.Controllers
             }
             catch (ServiceException ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequest(new { mensagem = ex.Message });
             }
         }
     }

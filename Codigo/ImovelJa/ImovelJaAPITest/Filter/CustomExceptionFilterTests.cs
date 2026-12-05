@@ -25,7 +25,9 @@ public class CustomExceptionFilterTests
         Assert.IsTrue(contexto.ExceptionHandled);
         var badRequest = Assert.IsInstanceOfType<BadRequestObjectResult>(contexto.Result);
         Assert.AreEqual(StatusCodes.Status400BadRequest, badRequest.StatusCode);
-        Assert.AreEqual("Não é possível excluir um imóvel com histórico de aluguel.", badRequest.Value);
+        Assert.AreEqual(
+            "Não é possível excluir um imóvel com histórico de aluguel.",
+            MensagemDe(badRequest.Value));
     }
 
     [TestMethod]
@@ -41,7 +43,7 @@ public class CustomExceptionFilterTests
         Assert.IsTrue(contexto.ExceptionHandled);
         var resultado = Assert.IsInstanceOfType<ObjectResult>(contexto.Result);
         Assert.AreEqual(StatusCodes.Status500InternalServerError, resultado.StatusCode);
-        var mensagem = Assert.IsInstanceOfType<string>(resultado.Value);
+        var mensagem = MensagemDe(resultado.Value);
         Assert.DoesNotContain("detalhe interno", mensagem);
         Assert.Contains("administrador do sistema", mensagem);
     }
@@ -71,6 +73,14 @@ public class CustomExceptionFilterTests
 
         // Assert
         Assert.Contains(trecho, mensagem);
+    }
+
+    private static string MensagemDe(object? valor)
+    {
+        Assert.IsNotNull(valor);
+        var propriedade = valor.GetType().GetProperty("mensagem");
+        Assert.IsNotNull(propriedade);
+        return Assert.IsInstanceOfType<string>(propriedade.GetValue(valor));
     }
 
     private static ExceptionContext CriarContexto(Exception excecao)

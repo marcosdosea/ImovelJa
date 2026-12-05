@@ -17,10 +17,11 @@ namespace ImovelJaAPI.Filter
             var exception = context.Exception;
             var mensagem = ObterMensagem(exception);
 
+            var resposta = new { mensagem };
             context.ExceptionHandled = true;
             context.Result = EhErroDeCliente(exception)
-                ? new BadRequestObjectResult(mensagem)
-                : new ObjectResult(mensagem) { StatusCode = StatusCodes.Status500InternalServerError };
+                ? new BadRequestObjectResult(resposta)
+                : new ObjectResult(resposta) { StatusCode = StatusCodes.Status500InternalServerError };
         }
 
         /// <summary>
