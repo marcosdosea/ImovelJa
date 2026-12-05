@@ -1,5 +1,6 @@
 using Core;
 using Core.Service;
+using ImovelJaAPI.Filter;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Service;
@@ -13,7 +14,10 @@ namespace ImovelJaAPI
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-            builder.Services.AddControllers();
+            builder.Services.AddControllers(options =>
+            {
+                options.Filters.Add<CustomExceptionFilter>();
+            });
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 

@@ -134,7 +134,16 @@ public class ImoveisControllerTests
         var resultado = controller.Get(999u);
 
         // Assert
-        Assert.IsInstanceOfType<NotFoundObjectResult>(resultado.Result);
+        var notFound = Assert.IsInstanceOfType<NotFoundObjectResult>(resultado.Result);
+        Assert.AreEqual("Anúncio não encontrado.", MensagemDe(notFound.Value));
+    }
+
+    private static string MensagemDe(object? valor)
+    {
+        Assert.IsNotNull(valor);
+        var propriedade = valor.GetType().GetProperty("mensagem");
+        Assert.IsNotNull(propriedade);
+        return Assert.IsInstanceOfType<string>(propriedade.GetValue(valor));
     }
 
     private static Imovel ObterImovelPublico(uint id)
