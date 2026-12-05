@@ -75,7 +75,7 @@ public class MensagensControllerTests
 
         // Assert
         var badRequest = Assert.IsInstanceOfType<BadRequestObjectResult>(resultado.Result);
-        Assert.AreEqual("A mensagem não pode estar em branco.", badRequest.Value);
+        Assert.AreEqual("A mensagem não pode estar em branco.", MensagemDe(badRequest.Value));
     }
 
     [TestMethod]
@@ -94,7 +94,15 @@ public class MensagensControllerTests
 
         // Assert
         var badRequest = Assert.IsInstanceOfType<BadRequestObjectResult>(resultado.Result);
-        Assert.AreEqual("O destinatário deve ser diferente do remetente.", badRequest.Value);
+        Assert.AreEqual("O destinatário deve ser diferente do remetente.", MensagemDe(badRequest.Value));
+    }
+
+    private static string MensagemDe(object? valor)
+    {
+        Assert.IsNotNull(valor);
+        var propriedade = valor.GetType().GetProperty("mensagem");
+        Assert.IsNotNull(propriedade);
+        return Assert.IsInstanceOfType<string>(propriedade.GetValue(valor));
     }
 
     private static MensagemViewModel ObterMensagemValida()

@@ -19,7 +19,9 @@ public class ImovelMapperTests
             ValorMaximo = 1500m,
             QuantidadeQuartos = 2,
             AreaMinima = 50m,
-            AreaMaxima = 120m
+            AreaMaxima = 120m,
+            Pagina = 2,
+            TamanhoPagina = 10
         };
 
         // Act
@@ -34,6 +36,8 @@ public class ImovelMapperTests
         Assert.AreEqual(2u, dto.QuantidadeQuartos);
         Assert.AreEqual(50m, dto.AreaMinima);
         Assert.AreEqual(120m, dto.AreaMaxima);
+        Assert.AreEqual(2, dto.Pagina);
+        Assert.AreEqual(10, dto.TamanhoPagina);
     }
 
     [TestMethod]

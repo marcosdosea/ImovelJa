@@ -1,5 +1,4 @@
 using Core;
-using Core.DTO;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
@@ -56,7 +55,7 @@ namespace ImovelJaWeb.Controllers
             return RedirectToAction(nameof(Review));
         }
 
-        // GET: ImovelController/Search?Termo=casa&ValorMaximo=2000
+        // GET: ImovelController/Search?Termo=casa&ValorMaximo=2000&Pagina=2
         public ActionResult Search(ImovelFiltroViewModel filtro)
         {
             ValidarIntervalos(filtro);
@@ -64,11 +63,15 @@ namespace ImovelJaWeb.Controllers
 
             if (!ModelState.IsValid)
             {
+                ViewData["Total"] = 0;
                 return View(Array.Empty<ImovelViewModel>());
             }
 
-            var imoveis = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
-            return View(ImovelMapper.ToViewModel(imoveis));
+            var pagina = imovelService.GetByFiltro(ImovelMapper.ToDTO(filtro));
+            filtro.Pagina = pagina.Pagina;
+            filtro.TamanhoPagina = pagina.TamanhoPagina;
+            ViewData["Total"] = pagina.Total;
+            return View(ImovelMapper.ToViewModel(pagina.Itens));
         }
 
         // GET: Imovel/Index?idPessoa=1

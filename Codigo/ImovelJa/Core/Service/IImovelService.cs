@@ -18,7 +18,7 @@ namespace Core.Service
         IEnumerable<Imovel> GetAll();
         IEnumerable<Imovel> GetByProprietario(uint idPessoa);
         IEnumerable<Imovel> GetByValidacao(string statusValidacao);
-        IEnumerable<Imovel> GetByFiltro(ImovelFiltroDTO filtro);
+        PaginaDTO<Imovel> GetByFiltro(ImovelFiltroDTO filtro);
         void Approve(uint id, bool aprovado);
         void Pause(uint id, bool pausado);
     }
