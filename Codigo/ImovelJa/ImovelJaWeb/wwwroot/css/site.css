@@ -565,19 +565,28 @@ h1 {
     font-size: 0.875rem;
 }
 
-/* Lista de usuários (Tela_014): no celular o CPF/CNPJ fica numa linha
-   própria; no computador vira a coluna "CPF/CNPJ" */
+/* Lista de usuários (Tela_014): no celular o CPF/CNPJ e o plano ficam em
+   linhas próprias; no computador viram colunas da lista */
 .anuncio--usuario {
     grid-template-areas:
         "dados dados"
         "documento documento"
+        "plano plano"
         "situacao acao";
+}
+
+.anuncio__documento,
+.anuncio__plano {
+    color: var(--cor-texto-suave);
+    font-size: 0.875rem;
 }
 
 .anuncio__documento {
     grid-area: documento;
-    color: var(--cor-texto-suave);
-    font-size: 0.875rem;
+}
+
+.anuncio__plano {
+    grid-area: plano;
 }
 
 .anuncio__acoes {
@@ -635,7 +644,8 @@ h1 {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
             "dados situacao"
-            "documento acao";
+            "documento acao"
+            "plano acao";
     }
 
         .anuncio--usuario .anuncio__situacao {
@@ -653,13 +663,13 @@ h1 {
     }
 }
 
-/* Lista de usuários (Tela_014): as quatro colunas só a partir do computador,
+/* Lista de usuários (Tela_014): as cinco colunas só a partir do computador,
    porque os dois botões de ação ocupam mais espaço */
 @media (min-width: 992px) {
 
     .lista-anuncios__cabecalho--usuario,
     .anuncio--usuario {
-        grid-template-columns: minmax(0, 1fr) 11rem 7rem 14rem;
+        grid-template-columns: minmax(0, 1fr) 11rem 8rem 6.5rem 13.5rem;
     }
 
     .lista-anuncios__cabecalho--usuario {
@@ -667,7 +677,7 @@ h1 {
     }
 
     .anuncio--usuario {
-        grid-template-areas: "dados documento situacao acao";
+        grid-template-areas: "dados documento plano situacao acao";
     }
 
     .anuncio__documento {

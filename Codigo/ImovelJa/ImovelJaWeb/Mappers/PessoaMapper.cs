@@ -8,7 +8,11 @@ namespace ImovelJaWeb.Mappers
     {
         public static PessoaViewModel ToViewModel(Pessoa pessoa)
         {
-            return pessoa.Adapt<PessoaViewModel>();
+            var viewModel = pessoa.Adapt<PessoaViewModel>();
+            viewModel.Plano = pessoa.Assinatura?.Status == "A"
+                ? pessoa.Assinatura.IdPlanoNavigation?.Nome
+                : null;
+            return viewModel;
         }
 
         public static Pessoa ToEntity(PessoaViewModel pessoaViewModel)
@@ -18,7 +22,7 @@ namespace ImovelJaWeb.Mappers
 
         public static IEnumerable<PessoaViewModel> ToViewModel(IEnumerable<Pessoa> pessoas)
         {
-            return pessoas.Adapt<IEnumerable<PessoaViewModel>>();
+            return pessoas.Select(ToViewModel);
         }
 
         public static IEnumerable<Pessoa> ToEntity(IEnumerable<PessoaViewModel> pessoaViewModel)
