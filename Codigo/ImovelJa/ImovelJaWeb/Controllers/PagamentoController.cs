@@ -10,10 +10,9 @@ namespace ImovelJaWeb.Controllers
 {
     public class PagamentoController : Controller
     {
-        private const long TamanhoMaximoComprovante = 5 * 1024 * 1024;
-        private const TipoArquivo TiposComprovante = TipoArquivo.Pdf | TipoArquivo.Jpg | TipoArquivo.Png;
-
-        private static readonly ArquivoPermitidoAttribute ValidacaoComprovante = new(TiposComprovante, TamanhoMaximoComprovante)
+        private static readonly ArquivoPermitidoAttribute ValidacaoComprovante = new(
+            TipoArquivo.Pdf | TipoArquivo.Jpg | TipoArquivo.Png,
+            5 * 1024 * 1024)
         {
             NomeArquivo = "comprovante"
         };
@@ -80,11 +79,7 @@ namespace ImovelJaWeb.Controllers
         // POST: Pagamento/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(
-            PagamentoViewModel pagamentoViewModel,
-            [ArquivoPermitido(TiposComprovante, TamanhoMaximoComprovante, NomeArquivo = "comprovante")] IFormFile? comprovante,
-            uint idPessoa,
-            bool pago)
+        public ActionResult Create(PagamentoViewModel pagamentoViewModel, IFormFile? comprovante, uint idPessoa, bool pago)
         {
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
@@ -138,11 +133,7 @@ namespace ImovelJaWeb.Controllers
         // POST: Pagamento/Edit
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit(
-            PagamentoViewModel pagamentoViewModel,
-            [ArquivoPermitido(TiposComprovante, TamanhoMaximoComprovante, NomeArquivo = "comprovante")] IFormFile? comprovante,
-            uint idPessoa,
-            bool pago)
+        public ActionResult Edit(PagamentoViewModel pagamentoViewModel, IFormFile? comprovante, uint idPessoa, bool pago)
         {
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
@@ -243,7 +234,7 @@ namespace ImovelJaWeb.Controllers
 
         private void ValidarComprovante(IFormFile? comprovante)
         {
-            if (comprovante == null || ModelState.ContainsKey(nameof(comprovante)))
+            if (comprovante == null)
                 return;
 
             var resultado = ValidacaoComprovante.GetValidationResult(
