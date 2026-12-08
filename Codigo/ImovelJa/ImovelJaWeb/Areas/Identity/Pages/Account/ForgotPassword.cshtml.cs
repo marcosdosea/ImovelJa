@@ -45,8 +45,9 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [EmailAddress]
+            [Required(ErrorMessage = "O e-mail é obrigatório.")]
+            [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+            [Display(Name = "E-mail")]
             public string Email { get; set; }
         }
 
@@ -79,8 +80,8 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
 
                 await _emailSender.SendEmailAsync(
                     storedEmail,
-                    "Reset Password",
-                    $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+                    "Redefinir senha",
+                    $"Para criar uma nova senha no ImóvelJá, <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clique aqui</a>.");
 
                 return RedirectToPage("./ForgotPasswordConfirmation");
             }
