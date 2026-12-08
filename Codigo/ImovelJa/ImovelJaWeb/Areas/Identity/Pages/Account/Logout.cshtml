@@ -1,21 +1,30 @@
 ﻿@page
 @model LogoutModel
 @{
-    ViewData["Title"] = "Log out";
+    ViewData["Title"] = "Sair";
+    Layout = "_LayoutConta";
 }
 
-<header>
-    <h1>@ViewData["Title"]</h1>
-    @{
-        if (User.Identity?.IsAuthenticated ?? false)
-        {
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
-                <button type="submit" class="nav-link btn btn-link text-dark">Click here to Logout</button>
-            </form>
-        }
-        else
-        {
-            <p>You have successfully logged out of the application.</p>
-        }
+<header class="conta__cabecalho">
+    @if (User.Identity?.IsAuthenticated ?? false)
+    {
+        <h1>Sair</h1>
+        <p>Deseja sair da sua conta?</p>
+    }
+    else
+    {
+        <h1>Até logo!</h1>
+        <p>Você saiu da sua conta.</p>
     }
 </header>
+
+@if (User.Identity?.IsAuthenticated ?? false)
+{
+    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+        <button type="submit" class="btn btn-primary conta__enviar">Sair da conta</button>
+    </form>
+}
+else
+{
+    <a class="btn btn-primary conta__enviar" asp-page="./Login">Acessar novamente</a>
+}

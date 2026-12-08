@@ -53,6 +53,7 @@ namespace ImovelJaWeb
                     options.Lockout.MaxFailedAccessAttempts = 5;
                     options.Lockout.AllowedForNewUsers = true;
                 }).AddRoles<IdentityRole>()
+                .AddErrorDescriber<IdentityErrosPortugues>()
                 .AddEntityFrameworkStores<IdentityContext>();
 
             //Configure tokens life

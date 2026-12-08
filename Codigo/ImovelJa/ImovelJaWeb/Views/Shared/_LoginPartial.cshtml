@@ -7,7 +7,7 @@
 @* Ações de login do cabeçalho: entrar e cadastrar para visitantes; usuário e sair para quem está logado *@
 @if (SignInManager.IsSignedIn(User))
 {
-    <a class="btn btn-sm btn-cabecalho" asp-area="Identity" asp-page="/Account/Manage/Index">@UserManager.GetUserName(User)</a>
+    <span class="cabecalho__usuario">@UserManager.GetUserName(User)</span>
     <form class="d-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
         <button type="submit" class="btn btn-sm btn-cabecalho-destaque">Sair</button>
     </form>

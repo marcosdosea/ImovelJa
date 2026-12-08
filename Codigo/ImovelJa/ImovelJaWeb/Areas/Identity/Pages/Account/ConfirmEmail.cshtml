@@ -1,8 +1,14 @@
 ﻿@page
 @model ConfirmEmailModel
 @{
-    ViewData["Title"] = "Confirm email";
+    ViewData["Title"] = "Confirmação de e-mail";
+    Layout = "_LayoutConta";
 }
 
-<h1>@ViewData["Title"]</h1>
+<header class="conta__cabecalho">
+    <h1>Confirmação de e-mail</h1>
+</header>
+
 <partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<a class="btn btn-primary conta__enviar" asp-page="./Login">Acessar conta</a>
