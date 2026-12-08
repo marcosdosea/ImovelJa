@@ -1,4 +1,5 @@
 using Core;
+using Core.DTO;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
@@ -47,7 +48,9 @@ namespace ImovelJaWeb.Controllers
 
             try
             {
-                mensagemService.Create(MensagemMapper.ToEntity(mensagem));
+                var entidade = MensagemMapper.ToEntity(mensagem);
+                entidade.IdImovel = idImovel is > 0 ? idImovel : null;
+                mensagemService.Create(entidade);
             }
             catch (ServiceException ex)
             {
@@ -76,20 +79,32 @@ namespace ImovelJaWeb.Controllers
             if (destinatario == idPessoa)
                 destinatario = 0;
 
-            var mensagens = idPessoa == 0
-                ? new List<Mensagem>()
-                : mensagemService.GetByPessoa(idPessoa).ToList();
-            var pessoas = BuscarPessoas(Participantes(mensagens, idPessoa, destinatario));
+            uint? idConversa = idImovel == 0 ? null : idImovel;
+            var conversas = idPessoa == 0
+                ? new List<ConversaDTO>()
+                : (mensagemService.GetConversas(idPessoa) ?? Enumerable.Empty<ConversaDTO>()).ToList();
+
+            if (destinatario != 0 && !conversas.Any(conversa => conversa.IdPessoa == destinatario && conversa.IdImovel == idConversa))
+            {
+                conversas.Add(new ConversaDTO
+                {
+                    IdPessoa = destinatario,
+                    IdImovel = idConversa
+                });
+            }
+
+            var pessoas = BuscarPessoas(conversas.Select(conversa => conversa.IdPessoa).Append(idPessoa));
+            var nomesImoveis = new Dictionary<uint, string?>();
+            if (imovel != null)
+                nomesImoveis[imovel.Id] = imovel.Nome;
 
             ViewData[ChaveIdImovel] = imovel?.Id;
-            ViewData[ChaveNomeImovel] = imovel != null && imovel.IdPessoaProprietario == destinatario
-                ? imovel.Nome
-                : null;
+            ViewData[ChaveNomeImovel] = imovel?.Nome;
             ViewData[ChaveNomePessoa] = Nome(pessoas, idPessoa);
             ViewData[ChaveNomeDestinatario] = Nome(pessoas, destinatario);
             ViewData[ChaveConversaAberta] = destinatario != 0;
-            ViewData[ChaveHistorico] = Historico(idPessoa, destinatario);
-            ViewData[ChaveConversas] = MontarConversas(mensagens, pessoas, idPessoa, destinatario, imovel);
+            ViewData[ChaveHistorico] = Historico(idPessoa, destinatario, idConversa);
+            ViewData[ChaveConversas] = MontarConversas(conversas, pessoas, nomesImoveis, idPessoa, destinatario, idConversa);
 
             if (enviada != null)
             {
@@ -104,9 +119,9 @@ namespace ImovelJaWeb.Controllers
             };
         }
 
-        private List<MensagemViewModel> Historico(uint idPessoa, uint destinatario)
+        private List<MensagemViewModel> Historico(uint idPessoa, uint destinatario, uint? idImovel)
         {
-            return mensagemService.GetConversa(idPessoa, destinatario)
+            return (mensagemService.GetConversa(idPessoa, destinatario, idImovel) ?? Enumerable.Empty<Mensagem>())
                 .Select(mensagem =>
                 {
                     var item = MensagemMapper.ToViewModel(mensagem);
@@ -133,54 +148,42 @@ namespace ImovelJaWeb.Controllers
             return pessoas;
         }
 
-        private static List<uint> Participantes(List<Mensagem> mensagens, uint idPessoa, uint destinatario)
-        {
-            var participantes = mensagens
-                .Select(mensagem => mensagem.IdPessoaEnviou == idPessoa
-                    ? mensagem.IdPessoaRecebeu
-                    : mensagem.IdPessoaEnviou)
-                .Where(id => id != 0 && id != idPessoa)
-                .Distinct()
-                .ToList();
-
-            if (idPessoa != 0)
-                participantes.Add(idPessoa);
-
-            if (destinatario != 0 && !participantes.Contains(destinatario))
-                participantes.Add(destinatario);
-
-            return participantes;
-        }
-
-        private static List<ConversaItemViewModel> MontarConversas(
-            List<Mensagem> mensagens,
+        private List<ConversaItemViewModel> MontarConversas(
+            List<ConversaDTO> conversas,
             Dictionary<uint, Pessoa> pessoas,
+            Dictionary<uint, string?> nomesImoveis,
             uint idPessoa,
             uint destinatario,
-            Imovel? imovel)
+            uint? idConversa)
         {
-            return Participantes(mensagens, idPessoa, destinatario)
-                .Where(id => id != idPessoa)
-                .Select(id =>
+            return conversas
+                .Where(conversa => conversa.IdPessoa != 0 && conversa.IdPessoa != idPessoa)
+                .Select(conversa => new ConversaItemViewModel
                 {
-                    var ultima = mensagens
-                        .Where(mensagem => mensagem.IdPessoaEnviou == id || mensagem.IdPessoaRecebeu == id)
-                        .OrderByDescending(mensagem => mensagem.DataEnvio)
-                        .FirstOrDefault();
-
-                    return new ConversaItemViewModel
-                    {
-                        IdPessoa = id,
-                        Nome = Nome(pessoas, id),
-                        NomeImovel = imovel != null && imovel.IdPessoaProprietario == id ? imovel.Nome : null,
-                        Texto = ultima?.Texto ?? string.Empty,
-                        DataEnvio = ultima?.DataEnvio,
-                        Ativa = id == destinatario
-                    };
+                    IdPessoa = conversa.IdPessoa,
+                    IdImovel = conversa.IdImovel,
+                    Nome = Nome(pessoas, conversa.IdPessoa),
+                    NomeImovel = NomeDoImovel(conversa.IdImovel, nomesImoveis),
+                    Texto = conversa.Texto ?? string.Empty,
+                    DataEnvio = conversa.DataEnvio,
+                    Ativa = conversa.IdPessoa == destinatario && conversa.IdImovel == idConversa
                 })
                 .OrderByDescending(conversa => conversa.Ativa)
                 .ThenByDescending(conversa => conversa.DataEnvio ?? DateTime.MinValue)
                 .ToList();
+        }
+
+        private string? NomeDoImovel(uint? idImovel, Dictionary<uint, string?> nomes)
+        {
+            if (idImovel is not > 0)
+                return null;
+
+            if (nomes.TryGetValue(idImovel.Value, out var nome))
+                return nome;
+
+            nome = imovelService.Get(idImovel.Value)?.Nome;
+            nomes[idImovel.Value] = nome;
+            return nome;
         }
 
         private static string Nome(Dictionary<uint, Pessoa> pessoas, uint id)
