@@ -63,15 +63,23 @@ else
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
                         @Model.Bairro, @Model.Cidade - @Model.Estado
                     </p>
+                    @if (!string.IsNullOrWhiteSpace(Model.PontoReferencia))
+                    {
+                        <p class="detalhe-anuncio__local">Ponto de referência: @Model.PontoReferencia</p>
+                    }
                     @if (dono)
                     {
+                        var enderecoDono = string.Join(", ",
+                            new[] { Model.Rua, Model.Complemento, $"CEP {cep}" }
+                                .Where(parte => !string.IsNullOrWhiteSpace(parte)));
+
                         <p class="detalhe-anuncio__selos">
                             <span class="visually-hidden">Situação: </span>
                             <span class="selo @situacao.Item2">@situacao.Item1</span>
                             <span class="visually-hidden">Validação: </span>
                             <span class="selo @validacao.Item2">@validacao.Item1</span>
                         </p>
-                        <p class="detalhe-anuncio__local">@Model.Rua, CEP @cep</p>
+                        <p class="detalhe-anuncio__local">@enderecoDono</p>
                     }
                 </header>
 

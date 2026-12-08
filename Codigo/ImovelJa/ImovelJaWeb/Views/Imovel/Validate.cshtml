@@ -84,7 +84,12 @@
 
         <dl class="detalhe-anuncio__endereco">
             <dt>Endereço</dt>
-            <dd>@Model.Rua, @Model.Bairro, @Model.Cidade - @Model.Estado, CEP @cep</dd>
+            <dd>@string.Join(", ", new[] { Model.Rua, Model.Complemento, Model.Bairro, $"{Model.Cidade} - {Model.Estado}", $"CEP {cep}" }.Where(parte => !string.IsNullOrWhiteSpace(parte)))</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.PontoReferencia))
+            {
+                <dt>Ponto de referência</dt>
+                <dd>@Model.PontoReferencia</dd>
+            }
         </dl>
 
         <div asp-validation-summary="ModelOnly"></div>
