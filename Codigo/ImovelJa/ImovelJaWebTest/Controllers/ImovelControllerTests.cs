@@ -447,6 +447,8 @@ public class ImovelControllerTests
 
         Assert.AreEqual(3u, imovel.Id);
         Assert.AreEqual("Casa com quintal no Centro", imovel.Nome);
+        Assert.AreEqual("Fundos", imovel.Complemento);
+        Assert.AreEqual("Próximo à Praça Fausto Cardoso", imovel.PontoReferencia);
         Assert.AreEqual("A", imovel.StatusValidacao);
         Assert.AreEqual("D", imovel.Status);
 
@@ -526,6 +528,53 @@ public class ImovelControllerTests
         // Assert
         Assert.IsTrue(resultados.Any(resultado =>
             resultado.MemberNames.Contains(nameof(ImovelViewModel.Cep))));
+    }
+
+    [TestMethod]
+    public void ImovelViewModel_QuandoComplementoUltrapassa100Caracteres_DeveSerInvalido()
+    {
+        // Arrange
+        var modelo = ObterModelo();
+        modelo.Complemento = new string('A', 101);
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.IsTrue(resultados.Any(resultado =>
+            resultado.MemberNames.Contains(nameof(ImovelViewModel.Complemento))));
+    }
+
+    [TestMethod]
+    public void ImovelViewModel_QuandoPontoReferenciaUltrapassa100Caracteres_DeveSerInvalido()
+    {
+        // Arrange
+        var modelo = ObterModelo();
+        modelo.PontoReferencia = new string('B', 101);
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.IsTrue(resultados.Any(resultado =>
+            resultado.MemberNames.Contains(nameof(ImovelViewModel.PontoReferencia))));
+    }
+
+    [TestMethod]
+    public void ImovelViewModel_QuandoComplementoEPontoReferenciaNoLimiteOuNulos_DeveSerValido()
+    {
+        // Arrange
+        var modeloNoLimite = ObterModelo();
+        modeloNoLimite.Complemento = new string('A', 100);
+        modeloNoLimite.PontoReferencia = new string('B', 100);
+
+        var modeloSemOpcionais = ObterModelo();
+        modeloSemOpcionais.Complemento = null;
+        modeloSemOpcionais.PontoReferencia = null;
+
+        // Assert
+        Assert.IsEmpty(Validar(modeloNoLimite));
+        Assert.IsEmpty(Validar(modeloSemOpcionais));
     }
 
     private static List<ValidationResult> Validar(ImovelViewModel modelo)
@@ -667,6 +716,8 @@ public class ImovelControllerTests
         var modelo = ObterModelo(0, 2);
         modelo.Nome = "Kitnet mobiliada no Centro";
         modelo.Valor = 550m;
+        modelo.Complemento = "Apto 12, Bloco A";
+        modelo.PontoReferencia = "Em frente à praça";
 
         // Act
         var resultado = controller.Create(modelo);
@@ -678,6 +729,8 @@ public class ImovelControllerTests
             service => service.Create(It.Is<Imovel>(imovel =>
                 imovel.Nome == "Kitnet mobiliada no Centro"
                 && imovel.Valor == 550m
+                && imovel.Complemento == "Apto 12, Bloco A"
+                && imovel.PontoReferencia == "Em frente à praça"
                 && imovel.IdPessoaProprietario == 2)),
             Times.Once);
     }
@@ -752,6 +805,8 @@ public class ImovelControllerTests
 
         Assert.AreEqual(1u, imovel.Id);
         Assert.AreEqual("Casa com 3 quartos no Centro", imovel.Nome);
+        Assert.AreEqual("Fundos", imovel.Complemento);
+        Assert.AreEqual("Próximo à Praça Fausto Cardoso", imovel.PontoReferencia);
         Assert.AreEqual(1u, imovel.IdPessoaProprietario);
 
         imovelServiceMock.Verify(service => service.GetDoProprietario(1, 1), Times.Once);
@@ -792,6 +847,8 @@ public class ImovelControllerTests
         var modelo = ObterModelo();
         modelo.Nome = "Casa reformada no Centro";
         modelo.Valor = 1500m;
+        modelo.Complemento = "Casa B";
+        modelo.PontoReferencia = "Ao lado do mercado";
 
         // Act
         var resultado = controller.Edit(modelo);
@@ -804,6 +861,8 @@ public class ImovelControllerTests
                 imovel.Id == 1
                 && imovel.Nome == "Casa reformada no Centro"
                 && imovel.Valor == 1500m
+                && imovel.Complemento == "Casa B"
+                && imovel.PontoReferencia == "Ao lado do mercado"
                 && imovel.IdPessoaProprietario == 1)),
             Times.Once);
     }
@@ -1123,7 +1182,9 @@ public class ImovelControllerTests
             QuantidadeQuartos = 3,
             QuantidadeVagasGaragem = 2,
             Rua = "Rua Sete de Setembro, 245",
+            Complemento = "Fundos",
             Bairro = "Centro",
+            PontoReferencia = "Próximo à Praça Fausto Cardoso",
             Cep = "49500000",
             Cidade = "Itabaiana",
             Estado = "Sergipe",
@@ -1203,7 +1264,9 @@ public class ImovelControllerTests
             QuantidadeQuartos = 3,
             QuantidadeVagasGaragem = 2,
             Rua = "Rua Sete de Setembro, 245",
+            Complemento = "Fundos",
             Bairro = "Centro",
+            PontoReferencia = "Próximo à Praça Fausto Cardoso",
             Cep = "49500000",
             Cidade = "Itabaiana",
             Estado = "Sergipe",
@@ -1258,7 +1321,9 @@ public class ImovelControllerTests
             QuantidadeQuartos = 3,
             QuantidadeVagasGaragem = 1,
             Rua = "Rua Sete de Setembro, 245",
+            Complemento = "Fundos",
             Bairro = "Centro",
+            PontoReferencia = "Próximo à Praça Fausto Cardoso",
             Cep = "49500000",
             Cidade = "Itabaiana",
             Estado = "Sergipe",
