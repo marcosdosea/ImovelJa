@@ -1,9 +1,11 @@
 ﻿using Core.Service;
 using ImovelJaWeb.Mappers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ImovelJaWeb.Controllers
 {
+    [Authorize(Roles = "Administrador")]
     public class UsuarioController : Controller
     {
         private readonly IPessoaService pessoaService;

@@ -2,11 +2,13 @@ using Core;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Util;
 
 namespace ImovelJaWeb.Controllers
 {
+    [Authorize]
     public class AluguelController : Controller
     {
         public const string ChaveIdPessoa = "IdPessoa";
