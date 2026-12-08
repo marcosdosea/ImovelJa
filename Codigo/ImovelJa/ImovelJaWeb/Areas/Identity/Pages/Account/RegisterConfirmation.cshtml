@@ -1,23 +1,20 @@
 ﻿@page
 @model RegisterConfirmationModel
 @{
-    ViewData["Title"] = "Register confirmation";
+    ViewData["Title"] = "Confirme seu e-mail";
+    ViewData["PainelTitulo"] = "Cadastre-se gratuitamente";
+    ViewData["PainelTexto"] = "Anuncie, gerencie e encontre imóveis em um só lugar";
+    Layout = "_LayoutConta";
 }
 
-<h1>@ViewData["Title"]</h1>
-@{
-    if (@Model.DisplayConfirmAccountLink)
+<header class="conta__cabecalho">
+    <h1>Confirme seu e-mail</h1>
+    @if (Model.DisplayConfirmAccountLink)
     {
-<p>
-    This app does not currently have a real email sender registered, see <a href="https://aka.ms/aspaccountconf">these docs</a> for how to configure a real email sender.
-    Normally this would be emailed: <a id="confirm-link" href="@Model.EmailConfirmationUrl">Click here to confirm your account</a>
-</p>
+        <p>O envio de e-mail ainda não está configurado. Para ativar a conta, <a id="confirm-link" href="@Model.EmailConfirmationUrl">clique aqui</a>.</p>
     }
     else
     {
-<p>
-        Please check your email to confirm your account.
-</p>
+        <p>Enviamos um link de confirmação para o seu e-mail. Abra a mensagem para ativar sua conta.</p>
     }
-}
-
+</header>
