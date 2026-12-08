@@ -8,7 +8,7 @@
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var total = ViewData["Total"] is int totalInformado ? totalInformado : Model.Count();
     var quantidade = Model.Count();
-    var tamanhoPagina = filtro.TamanhoPagina < 1 ? 10 : filtro.TamanhoPagina;
+    var tamanhoPagina = filtro.TamanhoPagina < 1 ? Core.DTO.ImovelFiltroDTO.TamanhoPaginaPadrao : filtro.TamanhoPagina;
     var totalPaginas = (int)Math.Ceiling(total / (double)tamanhoPagina);
     var tipos = new Dictionary<string, string>
     {
