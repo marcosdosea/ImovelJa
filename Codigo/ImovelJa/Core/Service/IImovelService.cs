@@ -13,6 +13,10 @@ namespace Core.Service
         void Delete(uint id);
         Imovel? Get(uint id);
         IEnumerable<FotoImovel> GetFotos(uint idImovel);
+        IEnumerable<uint> GetIdsFotos(uint idImovel);
+        FotoImovel? GetFoto(uint id);
+        byte[]? GetMiniatura(uint idImovel);
+        IEnumerable<uint> GetImoveisComMiniatura(IEnumerable<uint> idsImoveis);
         Imovel? GetPublico(uint id);
         Imovel? GetDoProprietario(uint id, uint idPessoa);
         IEnumerable<Imovel> GetAll();

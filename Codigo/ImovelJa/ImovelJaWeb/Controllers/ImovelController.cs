@@ -3,6 +3,7 @@ using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Mvc;
+using Util;
 
 namespace ImovelJaWeb.Controllers
 {
@@ -20,15 +21,17 @@ namespace ImovelJaWeb.Controllers
         // GET: ImovelController/Review
         public ActionResult Review()
         {
-            var imoveis = imovelService.GetByValidacao("P");
-            var imoveisViewModel = ImovelMapper.ToViewModel(imoveis);
-            return View(imoveisViewModel);
+            var imoveis = ImovelMapper.ToViewModel(imovelService.GetByValidacao("P")).ToList();
+            PrepararMiniaturas(imoveis.Select(imovel => imovel.Id));
+            return View(imoveis);
         }
 
         // GET: ImovelController/Validate/5
         public ActionResult Validate(uint id)
         {
             var imovel = imovelService.Get(id);
+            if (imovel != null)
+                PrepararGaleria(id);
             var imovelViewModel = imovel != null ? ImovelMapper.ToViewModel(imovel) : new ImovelViewModel();
             return View(imovelViewModel);
         }
@@ -48,6 +51,8 @@ namespace ImovelJaWeb.Controllers
                 ModelState.AddModelError(string.Empty, ex.Message);
 
                 var imovel = imovelService.Get(imovelViewModel.Id);
+                if (imovel != null)
+                    PrepararGaleria(imovel.Id);
                 var modelo = imovel != null ? ImovelMapper.ToViewModel(imovel) : imovelViewModel;
                 return View(nameof(Validate), modelo);
             }
@@ -71,7 +76,9 @@ namespace ImovelJaWeb.Controllers
             filtro.Pagina = pagina.Pagina;
             filtro.TamanhoPagina = pagina.TamanhoPagina;
             ViewData["Total"] = pagina.Total;
-            return View(ImovelMapper.ToViewModel(pagina.Itens));
+            var modelos = ImovelMapper.ToViewModel(pagina.Itens).ToList();
+            PrepararMiniaturas(modelos.Select(imovel => imovel.Id));
+            return View(modelos);
         }
 
         // GET: Imovel/Index?idPessoa=1
@@ -79,7 +86,7 @@ namespace ImovelJaWeb.Controllers
         {
             ViewData["IdPessoa"] = idPessoa;
             PrepararAlugueisDoInquilino(idPessoa);
-            return View(Listar(idPessoa));
+            return View(ListarComMiniaturas(idPessoa));
         }
 
         // GET: Imovel/Create?idPessoa=1
@@ -92,7 +99,7 @@ namespace ImovelJaWeb.Controllers
         // POST: Imovel/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(ImovelViewModel imovelViewModel)
+        public ActionResult Create(ImovelViewModel imovelViewModel, List<IFormFile>? fotos = null, List<IFormFile>? miniaturas = null)
         {
             ViewData["IdPessoa"] = imovelViewModel.IdPessoaProprietario;
 
@@ -103,7 +110,9 @@ namespace ImovelJaWeb.Controllers
 
             try
             {
-                imovelService.Create(ImovelMapper.ToEntity(imovelViewModel));
+                var imovel = ImovelMapper.ToEntity(imovelViewModel);
+                imovel.FotoImovels = MontarFotosNovas(fotos, miniaturas);
+                imovelService.Create(imovel);
             }
             catch (ServiceException ex)
             {
@@ -123,35 +132,49 @@ namespace ImovelJaWeb.Controllers
             var imovelViewModel = imovel != null
                 ? ImovelMapper.ToViewModel(imovel)
                 : new ImovelViewModel { IdPessoaProprietario = idPessoa };
+            if (imovel != null)
+                PrepararGaleria(id);
             return View(imovelViewModel);
         }
 
         // POST: Imovel/Edit
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit(ImovelViewModel imovelViewModel)
+        public ActionResult Edit(
+            ImovelViewModel imovelViewModel,
+            bool atualizarFotos = false,
+            uint[]? fotosMantidas = null,
+            List<IFormFile>? fotos = null,
+            List<IFormFile>? miniaturas = null)
         {
             ViewData["IdPessoa"] = imovelViewModel.IdPessoaProprietario;
 
             if (!ModelState.IsValid)
             {
+                PrepararFotosDoFormulario(imovelViewModel.Id, atualizarFotos, fotosMantidas);
                 return View(imovelViewModel);
             }
 
             if (imovelService.GetDoProprietario(imovelViewModel.Id, imovelViewModel.IdPessoaProprietario) == null)
             {
                 ModelState.AddModelError(string.Empty, "Imóvel não encontrado.");
+                PrepararFotosDoFormulario(imovelViewModel.Id, atualizarFotos, fotosMantidas);
                 return View(imovelViewModel);
             }
 
             try
             {
-                imovelService.Edit(ImovelMapper.ToEntity(imovelViewModel));
+                var entidade = ImovelMapper.ToEntity(imovelViewModel);
+                if (atualizarFotos)
+                    imovelService.Edit(entidade, MontarFotosEdicao(fotosMantidas, fotos, miniaturas));
+                else
+                    imovelService.Edit(entidade);
             }
             catch (ServiceException ex)
             {
                 ModelState.Clear();
                 ModelState.AddModelError(string.Empty, ex.Message);
+                PrepararFotosDoFormulario(imovelViewModel.Id, atualizarFotos, fotosMantidas);
                 return View(imovelViewModel);
             }
 
@@ -217,13 +240,13 @@ namespace ImovelJaWeb.Controllers
 
             if (!ModelState.IsValid)
             {
-                return View(nameof(Index), Listar(idPessoa));
+                return View(nameof(Index), ListarComMiniaturas(idPessoa));
             }
 
             if (imovelService.GetDoProprietario(id, idPessoa) == null)
             {
                 ModelState.AddModelError(string.Empty, "Imóvel não encontrado.");
-                return View(nameof(Index), Listar(idPessoa));
+                return View(nameof(Index), ListarComMiniaturas(idPessoa));
             }
 
             try
@@ -234,7 +257,7 @@ namespace ImovelJaWeb.Controllers
             {
                 ModelState.Clear();
                 ModelState.AddModelError(string.Empty, ex.Message);
-                return View(nameof(Index), Listar(idPessoa));
+                return View(nameof(Index), ListarComMiniaturas(idPessoa));
             }
 
             return RedirectToAction(nameof(Index), new { idPessoa });
@@ -252,6 +275,7 @@ namespace ImovelJaWeb.Controllers
                     ViewData["IdPessoa"] = idPessoa;
                     ViewData["IdAluguel"] = aluguelService.GetByImovel(id)
                         .FirstOrDefault(aluguel => aluguel.Status == "A")?.Id;
+                    PrepararGaleria(id);
                     return View(ImovelMapper.ToViewModel(doDono));
                 }
             }
@@ -262,7 +286,32 @@ namespace ImovelJaWeb.Controllers
                 return NotFound();
             }
 
+            PrepararGaleria(id);
             return View(ImovelMapper.ToViewModel(publico));
+        }
+
+        // GET: Imovel/Miniatura/5
+        public ActionResult Miniatura(uint id)
+        {
+            var arquivo = imovelService.GetMiniatura(id);
+            if (arquivo == null || arquivo.Length == 0)
+                return NotFound();
+
+            return File(arquivo, Methods.TipoDoArquivo(arquivo));
+        }
+
+        // GET: Imovel/Foto/5
+        public ActionResult Foto(uint id, bool miniatura = false)
+        {
+            var foto = imovelService.GetFoto(id);
+            var arquivo = foto == null
+                ? null
+                : miniatura ? foto.ArquivoMiniatura : foto.Arquivo;
+
+            if (arquivo == null || arquivo.Length == 0)
+                return NotFound();
+
+            return File(arquivo, Methods.TipoDoArquivo(arquivo));
         }
 
         private IEnumerable<ImovelViewModel> Listar(uint idPessoa)
@@ -271,12 +320,99 @@ namespace ImovelJaWeb.Controllers
             return ImovelMapper.ToViewModel(imoveis);
         }
 
+        private List<ImovelViewModel> ListarComMiniaturas(uint idPessoa)
+        {
+            var anuncios = Listar(idPessoa).ToList();
+            var ids = anuncios.Select(imovel => imovel.Id).ToList();
+            if (ViewBag.Alugueis is IEnumerable<AluguelViewModel> alugueis)
+                ids.AddRange(alugueis.Select(aluguel => aluguel.IdImovel));
+            PrepararMiniaturas(ids);
+            return anuncios;
+        }
+
         private void PrepararAlugueisDoInquilino(uint idPessoa)
         {
             ViewBag.Alugueis = aluguelService.GetByInquilino(idPessoa)
                 .Where(aluguel => aluguel.Status == "A")
                 .Select(aluguel => AluguelMapper.ToViewModel(aluguel, aluguel.IdImovelNavigation, null))
                 .ToList();
+        }
+
+        private void PrepararMiniaturas(IEnumerable<uint> ids)
+        {
+            var comMiniatura = imovelService.GetImoveisComMiniatura(ids) ?? Enumerable.Empty<uint>();
+            ViewData["ImoveisComMiniatura"] = comMiniatura.ToHashSet();
+        }
+
+        private void PrepararGaleria(uint idImovel)
+        {
+            ViewData["Fotos"] = (imovelService.GetIdsFotos(idImovel) ?? Enumerable.Empty<uint>()).ToList();
+            var comMiniatura = imovelService.GetImoveisComMiniatura(new[] { idImovel });
+            ViewData["TemMiniatura"] = comMiniatura != null && comMiniatura.Any();
+        }
+
+        /// <summary>
+        /// No retorno com erro, mantém só as fotos que o formulário ainda enviou.
+        /// Sem o formulário de fotos, recarrega as que estão gravadas, para um Edit antigo não apagar nada
+        /// </summary>
+        private void PrepararFotosDoFormulario(uint idImovel, bool atualizarFotos, uint[]? fotosMantidas)
+        {
+            if (!atualizarFotos)
+            {
+                PrepararGaleria(idImovel);
+                return;
+            }
+
+            ViewData["Fotos"] = fotosMantidas?.Where(id => id != 0).ToList() ?? new List<uint>();
+        }
+
+        private static List<FotoImovel> MontarFotosEdicao(uint[]? fotosMantidas, List<IFormFile>? fotos, List<IFormFile>? miniaturas)
+        {
+            var lista = new List<FotoImovel>();
+            if (fotosMantidas != null)
+            {
+                foreach (var id in fotosMantidas)
+                {
+                    if (id != 0)
+                        lista.Add(new FotoImovel { Id = id });
+                }
+            }
+
+            lista.AddRange(MontarFotosNovas(fotos, miniaturas));
+            return lista;
+        }
+
+        private static List<FotoImovel> MontarFotosNovas(List<IFormFile>? fotos, List<IFormFile>? miniaturas)
+        {
+            var lista = new List<FotoImovel>();
+            if (fotos == null)
+                return lista;
+
+            for (var i = 0; i < fotos.Count; i++)
+            {
+                var arquivo = fotos[i];
+                if (arquivo == null || arquivo.Length == 0)
+                    continue;
+
+                byte[]? miniatura = null;
+                if (miniaturas != null && i < miniaturas.Count && miniaturas[i] != null && miniaturas[i].Length > 0)
+                    miniatura = LerArquivo(miniaturas[i]);
+
+                lista.Add(new FotoImovel
+                {
+                    Arquivo = LerArquivo(arquivo),
+                    ArquivoMiniatura = miniatura
+                });
+            }
+
+            return lista;
+        }
+
+        private static byte[] LerArquivo(IFormFile arquivo)
+        {
+            using var memoria = new MemoryStream();
+            arquivo.CopyTo(memoria);
+            return memoria.ToArray();
         }
 
         private void ValidarIntervalos(ImovelFiltroViewModel filtro)
