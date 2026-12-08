@@ -41,6 +41,7 @@ else
     <div class="lista-anuncios__cabecalho lista-anuncios__cabecalho--usuario" aria-hidden="true">
         <span>Nome</span>
         <span>CPF/CNPJ</span>
+        <span>Plano</span>
         <span>Status</span>
         <span></span>
     </div>
@@ -55,6 +56,7 @@ else
             var documento = item.Tipo == "F"
                 ? (item.Cpf is { Length: 11 } ? Methods.PatternCpf(item.Cpf) : item.Cpf)
                 : (item.Cnpj is { Length: 14 } ? Methods.PatternCnpj(item.Cnpj) : item.Cnpj);
+            var plano = string.IsNullOrWhiteSpace(item.Plano) ? "Sem plano" : item.Plano;
             <li data-filtro-texto="@item.Nome @item.Cpf@item.Cnpj">
                 <article class="anuncio anuncio--usuario" aria-labelledby="usuario-@item.Id">
                     <div class="anuncio__dados">
@@ -66,6 +68,11 @@ else
 
                     <p class="anuncio__documento m-0">
                         <span class="anuncio__rotulo">@(item.Tipo == "F" ? "CPF" : "CNPJ"): </span>@documento
+                    </p>
+
+                    <p class="anuncio__plano m-0">
+                        <span class="anuncio__rotulo">Plano: </span>
+                        <span class="selo selo--pequeno">@plano</span>
                     </p>
 
                     <p class="anuncio__situacao m-0">

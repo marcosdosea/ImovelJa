@@ -69,6 +69,25 @@
             </div>
         }
         <div class="col-md-4 mb-3">
+            <dt class="small text-muted fw-normal">@Html.DisplayNameFor(model => model.DataCadastro)</dt>
+            <dd class="m-0">
+                @if (Model.DataCadastro != default)
+                {
+                    <time datetime="@Model.DataCadastro.ToString("yyyy-MM-ddTHH:mm")">@Model.DataCadastro.ToString("dd/MM/yyyy")</time>
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </dd>
+        </div>
+        <div class="col-md-4 mb-3">
+            <dt class="small text-muted fw-normal">Plano atual</dt>
+            <dd class="m-0">
+                <span class="selo selo--pequeno">@(string.IsNullOrWhiteSpace(Model.Plano) ? "Sem plano" : Model.Plano)</span>
+            </dd>
+        </div>
+        <div class="col-md-4 mb-3">
             <dt class="small text-muted fw-normal">Imóveis anunciados</dt>
             <dd class="m-0">@imoveis.Count</dd>
         </div>

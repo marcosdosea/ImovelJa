@@ -1,4 +1,4 @@
-﻿using Core;
+using Core;
 using Core.Service;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -41,6 +41,7 @@ namespace Service
 
             VerificarDados(pessoa);
             pessoa.Status = cadastrada?.Status ?? "A";
+            pessoa.DataCadastro = DateTime.Now;
 
             if (cadastrada == null)
                 context.Add(pessoa);
@@ -62,19 +63,23 @@ namespace Service
 
             VerificarDados(pessoa);
             pessoa.Status = atual.Status;
+            pessoa.DataCadastro = atual.DataCadastro;
 
             context.Update(pessoa);
             context.SaveChanges();
         }
 
         /// <summary>
-        /// Busca uma pessoa pelo id
+        /// Busca uma pessoa pelo id, incluindo sua assinatura e plano
         /// </summary>
         /// <param name="id">id da pessoa</param>
         /// <returns>dados da pessoa ou nulo se não for encontrada</returns>
         public Pessoa? Get(uint id)
         {
-            return context.Pessoas.Find(id);
+            return context.Pessoas
+                .Include(p => p.Assinatura)
+                .ThenInclude(a => a!.IdPlanoNavigation)
+                .FirstOrDefault(p => p.Id == id);
         }
 
         /// <summary>
@@ -87,12 +92,15 @@ namespace Service
         }
 
         /// <summary>
-        /// Busca todas pessoas cadastradas e possui email
+        /// Busca todas pessoas cadastradas e possui email, incluindo assinatura e plano
         /// </summary>
         /// <returns>lista de pessoas</returns>
         public IEnumerable<Pessoa> GetUsuarios()
         {
-            return context.Pessoas.AsNoTracking()
+            return context.Pessoas
+                .Include(p => p.Assinatura)
+                .ThenInclude(a => a!.IdPlanoNavigation)
+                .AsNoTracking()
                 .Where(p => p.Email != null);
         }
         /// <summary>

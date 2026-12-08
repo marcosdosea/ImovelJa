@@ -67,6 +67,11 @@ public class UsuarioControllerTests
         Assert.AreEqual("Maria José Santos", primeiraPessoa.Nome);
         Assert.AreEqual("F", primeiraPessoa.Tipo);
         Assert.AreEqual("A", primeiraPessoa.Status);
+        Assert.AreEqual(new DateTime(2026, 7, 21, 14, 30, 0), primeiraPessoa.DataCadastro);
+        Assert.AreEqual("Profissional", primeiraPessoa.Plano);
+
+        var segundaPessoa = pessoas.Last();
+        Assert.IsNull(segundaPessoa.Plano);
 
         pessoaServiceMock.Verify(
             service => service.GetUsuarios(),
@@ -110,6 +115,8 @@ public class UsuarioControllerTests
         Assert.AreEqual(1u, pessoa.Id);
         Assert.AreEqual("Maria José Santos", pessoa.Nome);
         Assert.AreEqual("52998224725", pessoa.Cpf);
+        Assert.AreEqual(new DateTime(2026, 7, 21, 14, 30, 0), pessoa.DataCadastro);
+        Assert.AreEqual("Profissional", pessoa.Plano);
 
         var imoveis = Assert.IsInstanceOfType<IEnumerable<ImovelViewModel>>(
             viewResult.ViewData["imoveis"]);
@@ -123,6 +130,23 @@ public class UsuarioControllerTests
         imovelServiceMock.Verify(
             service => service.GetByProprietario(1),
             Times.Once);
+    }
+
+    [TestMethod]
+    public void Details_QuandoAssinaturaCancelada_NaoDeveExibirPlanoComoAtivo()
+    {
+        // Arrange
+        var pessoa = ObterPessoaAlvo();
+        pessoa.Assinatura!.Status = "C";
+        pessoaServiceMock.Setup(service => service.Get(1)).Returns(pessoa);
+
+        // Act
+        var resultado = controller.Details(1);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var modelo = Assert.IsInstanceOfType<PessoaViewModel>(viewResult.ViewData.Model);
+        Assert.IsNull(modelo.Plano);
     }
 
     [TestMethod]
@@ -332,7 +356,16 @@ public class UsuarioControllerTests
             Telefone = "79998123456",
             Cpf = "52998224725",
             DataNascimento = new DateTime(1985, 3, 14),
-            Status = "A"
+            DataCadastro = new DateTime(2026, 7, 21, 14, 30, 0),
+            Status = "A",
+            Assinatura = new Assinatura
+            {
+                Id = 1,
+                IdPessoa = 1,
+                IdPlano = 2,
+                Status = "A",
+                IdPlanoNavigation = new Plano { Id = 2, Nome = "Profissional" }
+            }
         };
     }
 
@@ -349,7 +382,16 @@ public class UsuarioControllerTests
                 Email = "padaria@gmail.com",
                 Telefone = "7932221111",
                 Cnpj = "45723174000110",
-                Status = "B"
+                DataCadastro = new DateTime(2026, 8, 1, 10, 0, 0),
+                Status = "B",
+                Assinatura = new Assinatura
+                {
+                    Id = 2,
+                    IdPessoa = 2,
+                    IdPlano = 3,
+                    Status = "C",
+                    IdPlanoNavigation = new Plano { Id = 3, Nome = "Imobiliária" }
+                }
             }
         ];
     }
