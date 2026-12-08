@@ -3,6 +3,7 @@ using Core.Service;
 using ImovelJaAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using ImovelJaAPI.Tests;
 
 namespace ImovelJaAPI.Controllers.Tests;
 
@@ -75,7 +76,7 @@ public class MensagensControllerTests
 
         // Assert
         var badRequest = Assert.IsInstanceOfType<BadRequestObjectResult>(resultado.Result);
-        Assert.AreEqual("A mensagem não pode estar em branco.", MensagemDe(badRequest.Value));
+        Assert.AreEqual("A mensagem não pode estar em branco.", RespostaApi.MensagemDe(badRequest.Value));
     }
 
     [TestMethod]
@@ -94,15 +95,7 @@ public class MensagensControllerTests
 
         // Assert
         var badRequest = Assert.IsInstanceOfType<BadRequestObjectResult>(resultado.Result);
-        Assert.AreEqual("O destinatário deve ser diferente do remetente.", MensagemDe(badRequest.Value));
-    }
-
-    private static string MensagemDe(object? valor)
-    {
-        Assert.IsNotNull(valor);
-        var propriedade = valor.GetType().GetProperty("mensagem");
-        Assert.IsNotNull(propriedade);
-        return Assert.IsInstanceOfType<string>(propriedade.GetValue(valor));
+        Assert.AreEqual("O destinatário deve ser diferente do remetente.", RespostaApi.MensagemDe(badRequest.Value));
     }
 
     private static MensagemViewModel ObterMensagemValida()

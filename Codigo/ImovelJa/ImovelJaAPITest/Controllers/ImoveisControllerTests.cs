@@ -4,6 +4,7 @@ using Core.Service;
 using ImovelJaAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using ImovelJaAPI.Tests;
 
 namespace ImovelJaAPI.Controllers.Tests;
 
@@ -205,15 +206,7 @@ public class ImoveisControllerTests
 
         // Assert
         var notFound = Assert.IsInstanceOfType<NotFoundObjectResult>(resultado.Result);
-        Assert.AreEqual("Anúncio não encontrado.", MensagemDe(notFound.Value));
-    }
-
-    private static string MensagemDe(object? valor)
-    {
-        Assert.IsNotNull(valor);
-        var propriedade = valor.GetType().GetProperty("mensagem");
-        Assert.IsNotNull(propriedade);
-        return Assert.IsInstanceOfType<string>(propriedade.GetValue(valor));
+        Assert.AreEqual("Anúncio não encontrado.", RespostaApi.MensagemDe(notFound.Value));
     }
 
     private static Imovel ObterImovelPublico(uint id)
