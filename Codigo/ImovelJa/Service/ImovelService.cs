@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Util;
 
 namespace Service
 {
@@ -464,25 +465,8 @@ namespace Service
             if (arquivo.Length > TamanhoMaximoFoto)
                 throw new ServiceException($"{nome} deve ter no máximo 5 MB.");
 
-            if (!EhJpeg(arquivo) && !EhPng(arquivo))
+            if (Methods.IdentificarTipoArquivo(arquivo) is not (TipoArquivo.Jpg or TipoArquivo.Png))
                 throw new ServiceException($"{nome} deve ser um arquivo JPEG ou PNG.");
-        }
-
-        private static bool EhJpeg(byte[] arquivo)
-        {
-            return arquivo.Length >= 3
-                && arquivo[0] == 0xFF
-                && arquivo[1] == 0xD8
-                && arquivo[2] == 0xFF;
-        }
-
-        private static bool EhPng(byte[] arquivo)
-        {
-            return arquivo.Length >= 4
-                && arquivo[0] == 0x89
-                && arquivo[1] == 0x50
-                && arquivo[2] == 0x4E
-                && arquivo[3] == 0x47;
         }
     }
 }

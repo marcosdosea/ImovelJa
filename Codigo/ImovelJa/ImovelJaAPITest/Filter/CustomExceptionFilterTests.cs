@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using ImovelJaAPI.Tests;
 
 namespace ImovelJaAPI.Filter.Tests;
 
@@ -27,7 +28,7 @@ public class CustomExceptionFilterTests
         Assert.AreEqual(StatusCodes.Status400BadRequest, badRequest.StatusCode);
         Assert.AreEqual(
             "Não é possível excluir um imóvel com histórico de aluguel.",
-            MensagemDe(badRequest.Value));
+            RespostaApi.MensagemDe(badRequest.Value));
     }
 
     [TestMethod]
@@ -43,7 +44,7 @@ public class CustomExceptionFilterTests
         Assert.IsTrue(contexto.ExceptionHandled);
         var resultado = Assert.IsInstanceOfType<ObjectResult>(contexto.Result);
         Assert.AreEqual(StatusCodes.Status500InternalServerError, resultado.StatusCode);
-        var mensagem = MensagemDe(resultado.Value);
+        var mensagem = RespostaApi.MensagemDe(resultado.Value);
         Assert.DoesNotContain("detalhe interno", mensagem);
         Assert.Contains("administrador do sistema", mensagem);
     }
@@ -73,14 +74,6 @@ public class CustomExceptionFilterTests
 
         // Assert
         Assert.Contains(trecho, mensagem);
-    }
-
-    private static string MensagemDe(object? valor)
-    {
-        Assert.IsNotNull(valor);
-        var propriedade = valor.GetType().GetProperty("mensagem");
-        Assert.IsNotNull(propriedade);
-        return Assert.IsInstanceOfType<string>(propriedade.GetValue(valor));
     }
 
     private static ExceptionContext CriarContexto(Exception excecao)
