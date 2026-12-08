@@ -14,5 +14,7 @@ namespace Core.DTO
         public string Texto { get; set; } = string.Empty;
 
         public DateTime? DataEnvio { get; set; }
+
+        public int QuantidadeNaoLidas { get; set; }
     }
 }

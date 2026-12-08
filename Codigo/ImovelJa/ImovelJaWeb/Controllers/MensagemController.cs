@@ -80,6 +80,9 @@ namespace ImovelJaWeb.Controllers
                 destinatario = 0;
 
             uint? idConversa = idImovel == 0 ? null : idImovel;
+            if (idPessoa != 0 && destinatario != 0)
+                mensagemService.MarcarComoLidas(idPessoa, destinatario, idConversa);
+
             var conversas = idPessoa == 0
                 ? new List<ConversaDTO>()
                 : (mensagemService.GetConversas(idPessoa) ?? Enumerable.Empty<ConversaDTO>()).ToList();
@@ -166,6 +169,7 @@ namespace ImovelJaWeb.Controllers
                     NomeImovel = NomeDoImovel(conversa.IdImovel, nomesImoveis),
                     Texto = conversa.Texto ?? string.Empty,
                     DataEnvio = conversa.DataEnvio,
+                    QuantidadeNaoLidas = conversa.QuantidadeNaoLidas,
                     Ativa = conversa.IdPessoa == destinatario && conversa.IdImovel == idConversa
                 })
                 .OrderByDescending(conversa => conversa.Ativa)

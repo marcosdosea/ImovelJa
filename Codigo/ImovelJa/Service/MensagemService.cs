@@ -151,11 +151,41 @@ namespace Service
                         IdPessoa = grupo.Key.Outra,
                         IdImovel = grupo.Key.Imovel,
                         Texto = ultima.Texto,
-                        DataEnvio = ultima.DataEnvio
+                        DataEnvio = ultima.DataEnvio,
+                        QuantidadeNaoLidas = grupo.Count(m => m.IdPessoaRecebeu == idPessoa && m.DataLeitura == null)
                     };
                 })
                 .OrderByDescending(c => c.DataEnvio)
                 .ToList();
+        }
+
+        /// <summary>
+        /// Grava a data de leitura das mensagens que a pessoa recebeu nesta conversa e ainda não leu
+        /// </summary>
+        /// <param name="idPessoa">pessoa que abriu a conversa</param>
+        /// <param name="idOutraPessoa">a outra pessoa da conversa</param>
+        /// <param name="idImovel">imóvel da conversa, ou nulo quando não há anúncio</param>
+        public void MarcarComoLidas(uint idPessoa, uint idOutraPessoa, uint? idImovel)
+        {
+            if (idPessoa == 0 || idOutraPessoa == 0 || idPessoa == idOutraPessoa)
+                return;
+
+            var imovel = idImovel is > 0 ? idImovel : null;
+            var naoLidas = context.Mensagems
+                .Where(m => m.IdPessoaRecebeu == idPessoa
+                    && m.IdPessoaEnviou == idOutraPessoa
+                    && m.IdImovel == imovel
+                    && m.DataLeitura == null)
+                .ToList();
+
+            if (naoLidas.Count == 0)
+                return;
+
+            var agora = DateTime.Now;
+            foreach (var mensagem in naoLidas)
+                mensagem.DataLeitura = agora;
+
+            context.SaveChanges();
         }
     }
 }

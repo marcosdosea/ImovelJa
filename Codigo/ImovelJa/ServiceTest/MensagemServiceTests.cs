@@ -353,6 +353,46 @@ public class MensagemServiceTests
         Assert.IsEmpty(servicoMensagem.GetConversas(0));
     }
 
+    [TestMethod]
+    public void GetConversas_QuandoChegaMensagemNova_DeveContarEZerarAoAbrirAConversa()
+    {
+        // Arrange
+        contexto.Imovels.Add(Imovel(7, "Casa no Centro"));
+        contexto.SaveChanges();
+        var antes = DateTime.Now;
+
+        servicoMensagem.Create(new Mensagem
+        {
+            Texto = "A casa ainda está disponível?",
+            IdPessoaEnviou = 2,
+            IdPessoaRecebeu = 1,
+            IdImovel = 7
+        });
+
+        // Act
+        var recebida = servicoMensagem.GetConversas(1).Single(conversa => conversa.IdImovel == 7);
+        var enviada = servicoMensagem.GetConversas(2).Single(conversa => conversa.IdImovel == 7);
+        var outra = servicoMensagem.GetConversas(1).Single(conversa => conversa.IdPessoa == 2 && conversa.IdImovel == null);
+
+        servicoMensagem.MarcarComoLidas(1, 2, 7);
+
+        var depois = servicoMensagem.GetConversas(1).Single(conversa => conversa.IdImovel == 7);
+        var outraDepois = servicoMensagem.GetConversas(1).Single(conversa => conversa.IdPessoa == 2 && conversa.IdImovel == null);
+        var lida = servicoMensagem.GetConversa(1, 2, 7).Single();
+        var enviadaPorQuemLeu = servicoMensagem.GetConversa(1, 2, null)
+            .Single(mensagem => mensagem.IdPessoaEnviou == 1);
+
+        // Assert
+        Assert.AreEqual(1, recebida.QuantidadeNaoLidas);
+        Assert.AreEqual(0, enviada.QuantidadeNaoLidas);
+        Assert.AreEqual(2, outra.QuantidadeNaoLidas);
+        Assert.AreEqual(0, depois.QuantidadeNaoLidas);
+        Assert.AreEqual(2, outraDepois.QuantidadeNaoLidas);
+        Assert.IsNotNull(lida.DataLeitura);
+        Assert.IsTrue(lida.DataLeitura >= antes.AddSeconds(-1));
+        Assert.IsNull(enviadaPorQuemLeu.DataLeitura);
+    }
+
     private static Imovel Imovel(uint id, string nome)
     {
         return new Imovel
