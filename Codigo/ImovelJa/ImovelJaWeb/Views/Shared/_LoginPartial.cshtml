@@ -1,0 +1,19 @@
+@using Microsoft.AspNetCore.Identity
+@using ImovelJaWeb.Areas.Identity.Data
+
+@inject SignInManager<UsuarioIdentity> SignInManager
+@inject UserManager<UsuarioIdentity> UserManager
+
+@* Ações de login do cabeçalho: entrar e cadastrar para visitantes; usuário e sair para quem está logado *@
+@if (SignInManager.IsSignedIn(User))
+{
+    <a class="btn btn-sm btn-cabecalho" asp-area="Identity" asp-page="/Account/Manage/Index">@UserManager.GetUserName(User)</a>
+    <form class="d-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+        <button type="submit" class="btn btn-sm btn-cabecalho-destaque">Sair</button>
+    </form>
+}
+else
+{
+    <a class="btn btn-sm btn-cabecalho" asp-area="Identity" asp-page="/Account/Login">Entrar</a>
+    <a class="btn btn-sm btn-cabecalho-destaque" asp-area="Identity" asp-page="/Account/Register">Cadastrar</a>
+}
