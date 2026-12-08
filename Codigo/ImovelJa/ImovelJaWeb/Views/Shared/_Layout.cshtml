@@ -1,6 +1,6 @@
 ﻿@{
     var perfil = ViewData["Perfil"] as string;
-    var administrador = perfil == "Administrador";
+    var administrador = perfil == "Administrador" && User.IsInRole("Administrador");
     var usuario = perfil == "Usuario";
     var nomeUsuario = ViewData["NomeUsuario"] as string ?? "Usuário";
 }
@@ -47,10 +47,12 @@
             <div class="cabecalho__conta">
                 @if (administrador)
                 {
-                    <a class="btn btn-sm btn-cabecalho" asp-area="" asp-controller="Home" asp-action="Index">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-                        Sair
-                    </a>
+                    <form class="d-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                        <button type="submit" class="btn btn-sm btn-cabecalho">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                            Sair
+                        </button>
+                    </form>
                 }
                 else if (usuario)
                 {
@@ -83,7 +85,9 @@
                 <li><a asp-area="" asp-controller="Mensagem" asp-action="Get">Conversas</a></li>
                 <li><a asp-area="" asp-controller="Assinatura" asp-action="Index" asp-route-idPessoa="@ViewData["IdPessoa"]">Planos</a></li>
             </ul>
-            <a class="btn menu-lateral__sair" asp-area="" asp-controller="Home" asp-action="Index">Sair</a>
+            <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                <button type="submit" class="btn menu-lateral__sair">Sair</button>
+            </form>
         </nav>
     }
 

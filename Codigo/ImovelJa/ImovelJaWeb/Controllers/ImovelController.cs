@@ -2,11 +2,13 @@ using Core;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Util;
 
 namespace ImovelJaWeb.Controllers
 {
+    [Authorize]
     public class ImovelController : Controller
     {
         private readonly IImovelService imovelService;
@@ -19,6 +21,7 @@ namespace ImovelJaWeb.Controllers
         }
 
         // GET: ImovelController/Review
+        [Authorize(Roles = "Administrador")]
         public ActionResult Review()
         {
             var imoveis = ImovelMapper.ToViewModel(imovelService.GetByValidacao("P")).ToList();
@@ -27,6 +30,7 @@ namespace ImovelJaWeb.Controllers
         }
 
         // GET: ImovelController/Validate/5
+        [Authorize(Roles = "Administrador")]
         public ActionResult Validate(uint id)
         {
             var imovel = imovelService.Get(id);
@@ -39,6 +43,7 @@ namespace ImovelJaWeb.Controllers
         // POST: ImovelController/Validate/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador")]
         public ActionResult Validate(ImovelViewModel imovelViewModel, bool aprovado)
         {
             try
@@ -61,6 +66,7 @@ namespace ImovelJaWeb.Controllers
         }
 
         // GET: ImovelController/Search?Termo=casa&ValorMaximo=2000&Pagina=2
+        [AllowAnonymous]
         public ActionResult Search(ImovelFiltroViewModel filtro)
         {
             ValidarIntervalos(filtro);
@@ -264,6 +270,7 @@ namespace ImovelJaWeb.Controllers
         }
 
         // GET: ImovelController/Details/5
+        [AllowAnonymous]
         public ActionResult Details(uint id, uint idPessoa = 0)
         {
             if (idPessoa != 0)
@@ -291,6 +298,7 @@ namespace ImovelJaWeb.Controllers
         }
 
         // GET: Imovel/Miniatura/5
+        [AllowAnonymous]
         public ActionResult Miniatura(uint id)
         {
             var arquivo = imovelService.GetMiniatura(id);
@@ -301,6 +309,7 @@ namespace ImovelJaWeb.Controllers
         }
 
         // GET: Imovel/Foto/5
+        [AllowAnonymous]
         public ActionResult Foto(uint id, bool miniatura = false)
         {
             var foto = imovelService.GetFoto(id);

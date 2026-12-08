@@ -1,10 +1,12 @@
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ImovelJaWeb.Controllers
 {
+    [Authorize(Roles = "Administrador")]
     public class PlanoController : Controller
     {
         private readonly IPlanoService planoService;

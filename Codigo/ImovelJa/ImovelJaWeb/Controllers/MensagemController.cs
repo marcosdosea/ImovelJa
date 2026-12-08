@@ -3,10 +3,12 @@ using Core.DTO;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ImovelJaWeb.Controllers
 {
+    [Authorize]
     public class MensagemController : Controller
     {
         public const string ChaveHistorico = "Historico";

@@ -1,10 +1,12 @@
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ImovelJaWeb.Controllers
 {
+    [Authorize]
     public class AssinaturaController : Controller
     {
         private readonly IAssinaturaService assinaturaService;
