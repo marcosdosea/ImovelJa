@@ -1,13 +1,22 @@
+using System.ComponentModel.DataAnnotations;
 using Core;
 using Core.Service;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Mvc;
+using Util;
 
 namespace ImovelJaWeb.Controllers
 {
     public class PagamentoController : Controller
     {
+        private static readonly ArquivoPermitidoAttribute ValidacaoComprovante = new(
+            TipoArquivo.Pdf | TipoArquivo.Jpg | TipoArquivo.Png,
+            5 * 1024 * 1024)
+        {
+            NomeArquivo = "comprovante"
+        };
+
         private readonly IPagamentoService pagamentoService;
         private readonly IAluguelService aluguelService;
         private readonly IImovelService imovelService;
@@ -77,6 +86,8 @@ namespace ImovelJaWeb.Controllers
             pagamentoViewModel.Id = 0;
             pagamentoViewModel.Status = pago ? "PA" : "PE";
 
+            ValidarComprovante(comprovante);
+
             if (!ModelState.IsValid)
                 return View(pagamentoViewModel);
 
@@ -131,6 +142,8 @@ namespace ImovelJaWeb.Controllers
             else if (pagamentoViewModel.Status == "PA")
                 pagamentoViewModel.Status = "PE";
 
+            ValidarComprovante(comprovante);
+
             if (!ModelState.IsValid)
                 return View(pagamentoViewModel);
 
@@ -167,7 +180,7 @@ namespace ImovelJaWeb.Controllers
                     || pagamento.Comprovante == null || pagamento.Comprovante.Length == 0)
                     return NotFound();
 
-                return File(pagamento.Comprovante, TipoDoArquivo(pagamento.Comprovante));
+                return File(pagamento.Comprovante, Methods.TipoDoArquivo(pagamento.Comprovante));
             }
             catch (ServiceException)
             {
@@ -219,27 +232,24 @@ namespace ImovelJaWeb.Controllers
                 && pagamento.IdAluguelNavigation.IdPessoaInquilino == idPessoa;
         }
 
+        private void ValidarComprovante(IFormFile? comprovante)
+        {
+            if (comprovante == null)
+                return;
+
+            var resultado = ValidacaoComprovante.GetValidationResult(
+                comprovante,
+                new ValidationContext(comprovante) { MemberName = nameof(comprovante) });
+
+            if (resultado != ValidationResult.Success && !string.IsNullOrWhiteSpace(resultado?.ErrorMessage))
+                ModelState.AddModelError(nameof(comprovante), resultado.ErrorMessage);
+        }
+
         private static byte[] LerArquivo(IFormFile arquivo)
         {
             using var memoria = new MemoryStream();
             arquivo.CopyTo(memoria);
             return memoria.ToArray();
-        }
-
-        private static string TipoDoArquivo(byte[] arquivo)
-        {
-            if (arquivo.Length >= 4
-                && arquivo[0] == 0x25 && arquivo[1] == 0x50 && arquivo[2] == 0x44 && arquivo[3] == 0x46)
-                return "application/pdf";
-
-            if (arquivo.Length >= 3 && arquivo[0] == 0xFF && arquivo[1] == 0xD8 && arquivo[2] == 0xFF)
-                return "image/jpeg";
-
-            if (arquivo.Length >= 8
-                && arquivo[0] == 0x89 && arquivo[1] == 0x50 && arquivo[2] == 0x4E && arquivo[3] == 0x47)
-                return "image/png";
-
-            return "application/octet-stream";
         }
     }
 }
