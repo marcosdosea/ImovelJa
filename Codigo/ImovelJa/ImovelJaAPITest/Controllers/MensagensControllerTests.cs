@@ -98,6 +98,23 @@ public class MensagensControllerTests
         Assert.AreEqual("O destinatário deve ser diferente do remetente.", RespostaApi.MensagemDe(badRequest.Value));
     }
 
+    [TestMethod]
+    public void Post_QuandoConversaComecaNoAnuncio_DeveGravarOImovel()
+    {
+        // Arrange
+        var mensagem = ObterMensagemValida();
+        mensagem.IdImovel = 4;
+
+        // Act
+        controller.Post(mensagem);
+
+        // Assert
+        mensagemServiceMock.Verify(service => service.Create(It.Is<Mensagem>(item =>
+            item.IdImovel == 4
+            && item.IdPessoaEnviou == 2
+            && item.IdPessoaRecebeu == 1)), Times.Once);
+    }
+
     private static MensagemViewModel ObterMensagemValida()
     {
         return new MensagemViewModel

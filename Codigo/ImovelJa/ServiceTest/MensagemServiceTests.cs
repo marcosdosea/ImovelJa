@@ -269,4 +269,107 @@ public class MensagemServiceTests
         Assert.HasCount(0, mesmaPessoa);
         Assert.HasCount(0, semDestinatario);
     }
+
+    [TestMethod]
+    public void Create_QuandoConversaComecaNoAnuncio_DeveGravarOImovel()
+    {
+        // Arrange
+        contexto.Imovels.Add(Imovel(7, "Casa no Centro"));
+        contexto.SaveChanges();
+
+        // Act
+        var id = servicoMensagem.Create(new Mensagem
+        {
+            Texto = "A casa ainda está disponível?",
+            IdPessoaEnviou = 2,
+            IdPessoaRecebeu = 1,
+            IdImovel = 7
+        });
+        var gravada = servicoMensagem.Get(id);
+
+        // Assert
+        Assert.IsNotNull(gravada);
+        Assert.AreEqual(7u, gravada.IdImovel);
+    }
+
+    [TestMethod]
+    public void Create_QuandoImovelNaoExiste_DeveLancarServiceException()
+    {
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoMensagem.Create(new Mensagem
+        {
+            Texto = "Olá, vi o anúncio.",
+            IdPessoaEnviou = 2,
+            IdPessoaRecebeu = 1,
+            IdImovel = 99
+        }));
+
+        // Assert
+        Assert.AreEqual("Imóvel não encontrado.", excecao.Message);
+    }
+
+    [TestMethod]
+    public void GetConversas_QuandoMesmasPessoasFalamDeDoisImoveis_DeveSepararAsConversas()
+    {
+        // Arrange
+        contexto.Imovels.Add(Imovel(7, "Casa no Centro"));
+        contexto.Imovels.Add(Imovel(8, "Apartamento no Porto"));
+        contexto.Mensagems.AddRange(
+            new Mensagem
+            {
+                Id = 10,
+                Texto = "Sobre a casa.",
+                DataEnvio = new DateTime(2026, 11, 10, 9, 0, 0),
+                IdPessoaEnviou = 2,
+                IdPessoaRecebeu = 1,
+                IdImovel = 7
+            },
+            new Mensagem
+            {
+                Id = 11,
+                Texto = "Sobre o apartamento.",
+                DataEnvio = new DateTime(2026, 11, 10, 9, 5, 0),
+                IdPessoaEnviou = 1,
+                IdPessoaRecebeu = 2,
+                IdImovel = 8
+            });
+        contexto.SaveChanges();
+
+        // Act
+        var conversas = servicoMensagem.GetConversas(2).ToList();
+        var daCasa = servicoMensagem.GetConversa(2, 1, 7).ToList();
+        var semImovel = servicoMensagem.GetConversa(2, 1, null).ToList();
+
+        // Assert
+        var casa = conversas.Single(conversa => conversa.IdImovel == 7);
+        var apartamento = conversas.Single(conversa => conversa.IdImovel == 8);
+        Assert.AreEqual(1u, casa.IdPessoa);
+        Assert.AreEqual("Sobre a casa.", casa.Texto);
+        Assert.AreEqual("Sobre o apartamento.", apartamento.Texto);
+        Assert.HasCount(1, daCasa);
+        Assert.AreEqual("Sobre a casa.", daCasa[0].Texto);
+        Assert.HasCount(3, semImovel);
+        Assert.IsTrue(semImovel.All(mensagem => mensagem.IdImovel == null));
+        Assert.IsEmpty(servicoMensagem.GetConversas(0));
+    }
+
+    private static Imovel Imovel(uint id, string nome)
+    {
+        return new Imovel
+        {
+            Id = id,
+            Nome = nome,
+            Tipo = "C",
+            Rua = "Rua da Aurora, 10",
+            Bairro = "Centro",
+            Cep = "49500000",
+            Cidade = "Itabaiana",
+            Estado = "Sergipe",
+            Valor = 900m,
+            Finalidade = "A",
+            Status = "D",
+            StatusValidacao = "A",
+            IdPessoaProprietario = 1
+        };
+    }
 }
