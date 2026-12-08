@@ -1135,6 +1135,51 @@ public class ImovelServiceTests
     }
 
     [TestMethod]
+    public void GetMiniatura_QuandoAPrimeiraFotoTemArquivoReduzido_DeveDevolverSomenteEle()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        var reduzida = Jpeg(16);
+        imovel.FotoImovels = new List<FotoImovel>
+        {
+            new FotoImovel { Arquivo = Jpeg(), ArquivoMiniatura = reduzida },
+            new FotoImovel { Arquivo = Png(), ArquivoMiniatura = Jpeg(20) }
+        };
+
+        // Act
+        var id = servicoImovel.Create(imovel);
+        var miniatura = servicoImovel.GetMiniatura(id);
+        var ids = servicoImovel.GetIdsFotos(id).ToList();
+        var comMiniatura = servicoImovel.GetImoveisComMiniatura(new[] { id, 1u }).ToList();
+
+        // Assert
+        CollectionAssert.AreEqual(reduzida, miniatura);
+        Assert.HasCount(2, ids);
+        CollectionAssert.AreEqual(reduzida, servicoImovel.GetFoto(ids[0])!.ArquivoMiniatura);
+        Assert.IsTrue(comMiniatura.Contains(id));
+        Assert.IsFalse(comMiniatura.Contains(1u));
+        Assert.IsNull(servicoImovel.GetMiniatura(1));
+        Assert.IsNull(servicoImovel.GetFoto(0));
+    }
+
+    [TestMethod]
+    public void GetMiniatura_QuandoNenhumaFotoTemArquivoReduzido_DeveDevolverNulo()
+    {
+        // Arrange
+        var id = servicoImovel.Create(ImovelComFotos(2));
+
+        // Act
+        var miniatura = servicoImovel.GetMiniatura(id);
+        var comMiniatura = servicoImovel.GetImoveisComMiniatura(new[] { id }).ToList();
+
+        // Assert
+        Assert.IsNull(miniatura);
+        Assert.IsEmpty(comMiniatura);
+        Assert.HasCount(3, servicoImovel.GetIdsFotos(id));
+        Assert.IsEmpty(servicoImovel.GetImoveisComMiniatura(Array.Empty<uint>()));
+    }
+
+    [TestMethod]
     public void GetByFiltro_QuandoHaMaisImoveisQueOTamanhoDaPagina_DeveRetornarAPaginaEOTotal()
     {
         // Arrange
