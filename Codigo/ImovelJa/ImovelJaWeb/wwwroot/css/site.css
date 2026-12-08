@@ -470,6 +470,7 @@ h1 {
     justify-content: center;
     width: 3.5rem;
     height: 3.5rem;
+    overflow: hidden;
     border-radius: 10px;
     background-color: var(--cor-fundo);
     color: var(--cor-icone);
@@ -478,6 +479,14 @@ h1 {
     .miniatura svg {
         width: 1.75rem;
         height: 1.75rem;
+    }
+
+    /* O card usa o arquivo reduzido. O quadro só corta o que passar da borda. */
+    .miniatura img {
+        display: block;
+        width: 3.5rem;
+        height: 3.5rem;
+        object-fit: cover;
     }
 
 /* Lista de anúncios (Tela_016) */
@@ -700,6 +709,7 @@ h1 {
     align-items: center;
     justify-content: center;
     height: 9rem;
+    overflow: hidden;
     background-color: #D3DCE3;
     color: var(--cor-icone);
 }
@@ -707,6 +717,13 @@ h1 {
     .detalhe-anuncio__capa svg {
         width: 3.5rem;
         height: 3.5rem;
+    }
+
+    .detalhe-anuncio__capa img {
+        display: block;
+        width: 100%;
+        height: 9rem;
+        object-fit: cover;
     }
 
 .detalhe-anuncio__corpo {
@@ -962,6 +979,7 @@ h1 {
     align-items: center;
     justify-content: center;
     aspect-ratio: 16 / 10;
+    overflow: hidden;
     border: 1.5px solid #D5DDE3;
     border-radius: 12px;
     background-color: var(--cor-superficie);
@@ -972,6 +990,13 @@ h1 {
     .galeria__item svg {
         width: 3rem;
         height: 3rem;
+    }
+
+    .galeria__item img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
 
 .faixa-dados {
@@ -1491,6 +1516,7 @@ h1 {
     align-items: center;
     justify-content: center;
     aspect-ratio: 16 / 10;
+    overflow: hidden;
     background-color: var(--cor-fundo);
     color: var(--cor-icone);
 }
@@ -1498,6 +1524,14 @@ h1 {
     .card-imovel__foto svg {
         width: 3rem;
         height: 3rem;
+    }
+
+    /* Arquivo reduzido da foto, no tamanho do card. A foto inteira fica nos detalhes. */
+    .card-imovel__foto img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
 
 .card-imovel__corpo {
@@ -2482,6 +2516,60 @@ h1 {
     .contrato-upload__texto small {
         color: var(--cor-texto-suave);
     }
+
+/* Fotos do anúncio na etapa 1 (Tela_006) */
+
+.fotos {
+    margin-bottom: 1.25rem;
+}
+
+.fotos__rotulo {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+}
+
+.fotos__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.fotos__lista:empty {
+    display: none;
+}
+
+.fotos__item {
+    position: relative;
+    width: 6.5rem;
+    height: 6.5rem;
+    overflow: hidden;
+    border-radius: 10px;
+    background-color: var(--cor-fundo);
+}
+
+    .fotos__item img {
+        display: block;
+        width: 6.5rem;
+        height: 6.5rem;
+        object-fit: cover;
+    }
+
+.fotos__remover {
+    position: absolute;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    padding: 0.15rem 0.45rem;
+    border: 0;
+    border-radius: 6px;
+    background-color: var(--cor-superficie);
+    color: var(--cor-perigo);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
 
 /* Dados do inquilino no cadastro do aluguel (Tela_011) */
 

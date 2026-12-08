@@ -264,4 +264,156 @@
         }
     });
 
+    /* Fotos do anúncio (Tela_006): pré-visualização, remoção e arquivo menor para os cards.
+       A miniatura é gerada antes do envio, para o card não receber a foto inteira. */
+    function gerarMiniatura(arquivo) {
+        return new Promise(function(resolver) {
+            var url = URL.createObjectURL(arquivo);
+            var imagem = new Image();
+
+            imagem.onload = function() {
+                var largura = imagem.naturalWidth || 1;
+                var altura = imagem.naturalHeight || 1;
+                var limite = 480;
+                var escala = Math.min(1, limite / Math.max(largura, altura));
+                var canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(largura * escala));
+                canvas.height = Math.max(1, Math.round(altura * escala));
+                var contexto = canvas.getContext("2d");
+                contexto.fillStyle = "#FFFFFF";
+                contexto.fillRect(0, 0, canvas.width, canvas.height);
+                contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+                URL.revokeObjectURL(url);
+                canvas.toBlob(function(blob) {
+                    resolver(blob);
+                }, "image/jpeg", 0.8);
+            };
+
+            imagem.onerror = function() {
+                URL.revokeObjectURL(url);
+                resolver(null);
+            };
+
+            imagem.src = url;
+        });
+    }
+
+    function definirArquivos(campo, arquivos) {
+        var transferencia = new DataTransfer();
+        arquivos.forEach(function(arquivo) {
+            if (arquivo) {
+                transferencia.items.add(arquivo);
+            }
+        });
+        campo.files = transferencia.files;
+    }
+
+    function ligarFotos(bloco) {
+        var formulario = bloco.closest("form");
+        var escolher = bloco.querySelector("[data-fotos-escolher]");
+        var campoFotos = bloco.querySelector("[data-fotos-arquivos]");
+        var campoMiniaturas = bloco.querySelector("[data-fotos-miniaturas]");
+        var lista = bloco.querySelector("[data-fotos-lista]");
+        if (!formulario || !escolher || !campoFotos || !campoMiniaturas || !lista) {
+            return;
+        }
+
+        var novas = [];
+        var pendentes = [];
+
+        escolher.addEventListener("change", function() {
+            var arquivos = escolher.files ? Array.prototype.slice.call(escolher.files) : [];
+            escolher.value = "";
+            arquivos.forEach(incluir);
+        });
+
+        lista.addEventListener("click", function(evento) {
+            var botao = evento.target.closest("[data-foto-remover]");
+            if (!botao || !lista.contains(botao)) {
+                return;
+            }
+
+            var item = botao.closest("[data-foto-item]");
+            if (!item) {
+                return;
+            }
+
+            var indice = item.getAttribute("data-foto-nova");
+            if (indice !== null) {
+                var posicao = Number(indice);
+                if (novas[posicao] && novas[posicao].url) {
+                    URL.revokeObjectURL(novas[posicao].url);
+                }
+                novas[posicao] = null;
+            }
+
+            item.remove();
+        });
+
+        formulario.addEventListener("submit", function(evento) {
+            if (bloco.getAttribute("data-fotos-pronto") === "true") {
+                preencherEnvio();
+                return;
+            }
+
+            var aguardando = pendentes.some(function(tarefa, indice) {
+                return novas[indice] && !novas[indice].miniatura;
+            });
+
+            if (!aguardando) {
+                preencherEnvio();
+                return;
+            }
+
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+            Promise.all(pendentes).then(function() {
+                bloco.setAttribute("data-fotos-pronto", "true");
+                if (typeof formulario.requestSubmit === "function") {
+                    formulario.requestSubmit();
+                } else {
+                    preencherEnvio();
+                    formulario.submit();
+                }
+            });
+        });
+
+        function incluir(arquivo) {
+            var indice = novas.length;
+            var url = URL.createObjectURL(arquivo);
+            novas.push({ arquivo: arquivo, miniatura: null, url: url });
+
+            var item = document.createElement("li");
+            item.className = "fotos__item";
+            item.setAttribute("data-foto-item", "");
+            item.setAttribute("data-foto-nova", String(indice));
+            item.innerHTML = '<img alt="Foto selecionada"><button type="button" class="fotos__remover" data-foto-remover>Remover</button>';
+            item.querySelector("img").src = url;
+            lista.appendChild(item);
+
+            pendentes.push(gerarMiniatura(arquivo).then(function(blob) {
+                if (!novas[indice] || !blob) {
+                    return;
+                }
+                novas[indice].miniatura = new File([blob], "miniatura.jpg", { type: "image/jpeg" });
+            }));
+        }
+
+        function preencherEnvio() {
+            var fotos = [];
+            var miniaturas = [];
+            novas.forEach(function(item) {
+                if (!item) {
+                    return;
+                }
+                fotos.push(item.arquivo);
+                miniaturas.push(item.miniatura || new File([], "miniatura.jpg", { type: "image/jpeg" }));
+            });
+            definirArquivos(campoFotos, fotos);
+            definirArquivos(campoMiniaturas, miniaturas);
+        }
+    }
+
+    document.querySelectorAll("[data-fotos]").forEach(ligarFotos);
+
 })();

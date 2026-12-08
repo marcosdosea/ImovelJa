@@ -12,6 +12,7 @@
     }
 
     var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var fotos = ViewData["Fotos"] as IList<uint> ?? new List<uint>();
     var aluguel = Model.Finalidade == "A";
     var area = Model.AreaTotal.HasValue ? Model.AreaTotal.Value.ToString("0.##", ptBR) + "m²" : "-";
     var cep = Model.Cep?.Length == 8 ? $"{Model.Cep[..5]}-{Model.Cep[5..]}" : Model.Cep;
@@ -45,12 +46,21 @@ else
 
         <article class="detalhe-anuncio" aria-labelledby="nome-anuncio">
             <div class="detalhe-anuncio__corpo">
-                <div class="galeria" aria-hidden="true">
-                    @for (var i = 0; i < 3; i++)
+                <div class="galeria" aria-label="Fotos do anúncio">
+                    @if (fotos.Count == 0)
                     {
-                        <div class="galeria__item">
+                        <div class="galeria__item" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="m21 15-5-4-8 8" /></svg>
                         </div>
+                    }
+                    else
+                    {
+                        foreach (var idFoto in fotos)
+                        {
+                            <div class="galeria__item">
+                                <img src="@Url.Action("Foto", new { id = idFoto })" alt="Foto de @Model.Nome">
+                            </div>
+                        }
                     }
                 </div>
 

@@ -1,0 +1,35 @@
+@model ImovelJaWeb.Models.ImovelViewModel
+
+@{
+    var fotos = ViewData["Fotos"] as IList<uint> ?? new List<uint>();
+}
+
+<div class="fotos" data-fotos>
+    <input type="hidden" name="atualizarFotos" value="true" />
+    <p class="fotos__rotulo" id="rotulo-fotos">Fotos</p>
+
+    <ul class="fotos__lista" data-fotos-lista aria-labelledby="rotulo-fotos">
+        @foreach (var idFoto in fotos)
+        {
+            <li class="fotos__item" data-foto-item>
+                <img src="@Url.Action("Foto", new { id = idFoto, miniatura = true })" alt="Foto do anúncio">
+                <button type="button" class="fotos__remover" data-foto-remover>Remover</button>
+                <input type="hidden" name="fotosMantidas" value="@idFoto" />
+            </li>
+        }
+    </ul>
+
+    <label class="contrato-upload">
+        <span class="contrato-upload__icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+        </span>
+        <span class="contrato-upload__texto">
+            <strong>Clique e selecione suas imagens</strong>
+            <small>JPEG ou PNG, até 5 MB</small>
+        </span>
+        <input type="file" class="visually-hidden" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple data-fotos-escolher aria-labelledby="rotulo-fotos">
+    </label>
+
+    <input type="file" name="fotos" class="visually-hidden" tabindex="-1" data-fotos-arquivos>
+    <input type="file" name="miniaturas" class="visually-hidden" tabindex="-1" data-fotos-miniaturas>
+</div>

@@ -164,6 +164,68 @@ namespace Service
         }
 
         /// <summary>
+        /// Busca os ids das fotos de um imóvel na ordem de exibição, sem carregar os arquivos
+        /// </summary>
+        /// <param name="idImovel">id do imóvel</param>
+        /// <returns>ids das fotos, da primeira para a última</returns>
+        public IEnumerable<uint> GetIdsFotos(uint idImovel)
+        {
+            return context.FotoImovels
+                .AsNoTracking()
+                .Where(f => f.IdImovel == idImovel)
+                .OrderBy(f => f.OrdemExibicao)
+                .ThenBy(f => f.Id)
+                .Select(f => f.Id)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Busca uma foto pelo id, com o arquivo para a página de detalhes
+        /// </summary>
+        /// <param name="id">id da foto</param>
+        /// <returns>foto ou nulo se não for encontrada</returns>
+        public FotoImovel? GetFoto(uint id)
+        {
+            return context.FotoImovels.AsNoTracking().FirstOrDefault(f => f.Id == id);
+        }
+
+        /// <summary>
+        /// Busca o arquivo reduzido da primeira foto do imóvel, para os cards.
+        /// Não devolve a foto inteira
+        /// </summary>
+        /// <param name="idImovel">id do imóvel</param>
+        /// <returns>arquivo reduzido ou nulo quando o imóvel não tem miniatura</returns>
+        public byte[]? GetMiniatura(uint idImovel)
+        {
+            return context.FotoImovels
+                .AsNoTracking()
+                .Where(f => f.IdImovel == idImovel && f.ArquivoMiniatura != null)
+                .OrderBy(f => f.OrdemExibicao)
+                .ThenBy(f => f.Id)
+                .Select(f => f.ArquivoMiniatura)
+                .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Indica quais dos imóveis informados têm arquivo reduzido para o card
+        /// </summary>
+        /// <param name="idsImoveis">ids dos imóveis da lista</param>
+        /// <returns>ids que possuem miniatura</returns>
+        public IEnumerable<uint> GetImoveisComMiniatura(IEnumerable<uint> idsImoveis)
+        {
+            var ids = idsImoveis?.Where(id => id != 0).Distinct().ToList() ?? new List<uint>();
+            if (ids.Count == 0)
+                return Array.Empty<uint>();
+
+            return context.FotoImovels
+                .AsNoTracking()
+                .Where(f => ids.Contains(f.IdImovel) && f.ArquivoMiniatura != null)
+                .Select(f => f.IdImovel)
+                .Distinct()
+                .ToList();
+        }
+
+        /// <summary>
         /// Retorna um imóvel pelo id, apenas se estiver aprovado e disponível para aluguel ou venda 
         /// </summary>
         /// <param name="id">id do imóvel</param>

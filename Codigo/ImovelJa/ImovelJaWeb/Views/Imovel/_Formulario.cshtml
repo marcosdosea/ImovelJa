@@ -7,7 +7,7 @@
     var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 
-<form asp-action="@acao" method="post" class="painel-formulario" data-etapas data-envio-unico id="form-imovel">
+<form asp-action="@acao" method="post" enctype="multipart/form-data" class="painel-formulario" data-etapas data-envio-unico id="form-imovel">
     <input type="hidden" asp-for="IdPessoaProprietario" />
     @if (edicao)
     {
@@ -125,6 +125,8 @@
                 <span asp-validation-for="AreaLavanderia" class="text-danger"></span>
             </div>
         </div>
+
+        <partial name="_Fotos" model="Model" />
 
         <button type="button" class="btn btn-primary formulario__avancar" data-etapa-proxima>
             Próximo

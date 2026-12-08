@@ -5,6 +5,7 @@
 
     var filtro = ViewData["Filtro"] as ImovelFiltroViewModel ?? new ImovelFiltroViewModel();
     var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var comMiniatura = ViewData["ImoveisComMiniatura"] as IEnumerable<uint>;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var total = ViewData["Total"] is int totalInformado ? totalInformado : Model.Count();
     var quantidade = Model.Count();
@@ -126,7 +127,14 @@
 
                         <li class="card-imovel">
                             <div class="card-imovel__foto" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="m21 15-5-4-8 8" /></svg>
+                                @if (comMiniatura != null && comMiniatura.Contains(item.Id))
+                                {
+                                    <img src="@Url.Action("Miniatura", new { id = item.Id })" alt="">
+                                }
+                                else
+                                {
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="m21 15-5-4-8 8" /></svg>
+                                }
                             </div>
                             <div class="card-imovel__corpo">
                                 <span class="selo selo--pequeno">@(aluguel ? "Aluguel" : "Venda")</span>
