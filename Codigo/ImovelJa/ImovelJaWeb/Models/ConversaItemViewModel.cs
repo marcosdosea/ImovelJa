@@ -4,6 +4,8 @@ namespace ImovelJaWeb.Models
     {
         public uint IdPessoa { get; set; }
 
+        public uint? IdImovel { get; set; }
+
         public string Nome { get; set; } = string.Empty;
 
         public string? NomeImovel { get; set; }

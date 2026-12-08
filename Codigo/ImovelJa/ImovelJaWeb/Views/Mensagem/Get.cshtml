@@ -68,7 +68,7 @@
                                asp-action="Get"
                                asp-route-idDestinatario="@item.IdPessoa"
                                asp-route-idPessoa="@Model.IdPessoaEnviou"
-                               asp-route-idImovel="@(item.NomeImovel != null ? idImovel : null)"
+                               asp-route-idImovel="@item.IdImovel"
                                aria-current="@(item.Ativa ? "true" : null)">
                                 <span class="conversa-item__nome">@NomeExibido(item.Nome)</span>
                                 <time class="conversa-item__hora" datetime="@item.DataEnvio?.ToString("s")">@Horario(item.DataEnvio, false)</time>

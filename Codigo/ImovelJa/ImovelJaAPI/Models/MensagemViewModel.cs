@@ -22,6 +22,9 @@ namespace ImovelJaAPI.Models
         [Range(1, uint.MaxValue, ErrorMessage = "O campo {0} é obrigatório")]
         public uint IdPessoaRecebeu { get; set; }
 
+        [Display(Name = "Imóvel")]
+        public uint? IdImovel { get; set; }
+
         public bool Enviada { get; set; }
     }
 }
