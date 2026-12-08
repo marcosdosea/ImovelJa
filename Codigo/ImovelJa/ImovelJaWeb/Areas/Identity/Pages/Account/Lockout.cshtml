@@ -1,10 +1,13 @@
 ﻿@page
 @model LockoutModel
 @{
-    ViewData["Title"] = "Locked out";
+    ViewData["Title"] = "Conta bloqueada";
+    Layout = "_LayoutConta";
 }
 
-<header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">This account has been locked out, please try again later.</p>
+<header class="conta__cabecalho">
+    <h1 class="text-danger">Conta bloqueada</h1>
+    <p>Esta conta foi bloqueada depois de várias tentativas de acesso com a senha errada. Tente novamente em alguns minutos.</p>
 </header>
+
+<p class="conta__alternativa">Não lembra a senha? <a asp-page="./ForgotPassword">Recuperar acesso</a></p>
