@@ -254,6 +254,47 @@ public class MensagemControllerTests
         Assert.AreEqual("Apartamento 2 Quartos – Centro", aberta.NomeImovel);
     }
 
+    [TestMethod]
+    public void Get_QuandoAbreAConversa_DeveMarcarComoLidasEExibirOContadorDasOutras()
+    {
+        // Arrange
+        mensagemServiceMock
+            .Setup(service => service.GetConversas(2))
+            .Returns(
+            [
+                new ConversaDTO
+                {
+                    IdPessoa = 1,
+                    IdImovel = 1,
+                    Texto = "Oi, João, obrigado pelo interesse! Sim, ainda está disponível.",
+                    DataEnvio = new DateTime(2026, 11, 9, 14, 15, 0),
+                    QuantidadeNaoLidas = 0
+                },
+                new ConversaDTO
+                {
+                    IdPessoa = 3,
+                    Texto = "Oi, João. Sou a Ana.",
+                    DataEnvio = new DateTime(2026, 11, 9, 15, 0, 0),
+                    QuantidadeNaoLidas = 2
+                }
+            ]);
+
+        // Act
+        var resultado = controller.Get(1, 2);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var conversas = Assert.IsInstanceOfType<List<ConversaItemViewModel>>(
+            viewResult.ViewData[MensagemController.ChaveConversas]);
+
+        Assert.AreEqual(0, conversas.Single(conversa => conversa.IdPessoa == 1).QuantidadeNaoLidas);
+        Assert.AreEqual(2, conversas.Single(conversa => conversa.IdPessoa == 3).QuantidadeNaoLidas);
+
+        mensagemServiceMock.Verify(
+            service => service.MarcarComoLidas(2, 1, 1),
+            Times.Once);
+    }
+
     private static Imovel ObterImovel()
     {
         return new Imovel
