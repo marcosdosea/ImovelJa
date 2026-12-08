@@ -64,14 +64,23 @@
                     @foreach (var item in conversas)
                     {
                         <li>
-                            <a class="conversa-item @(item.Ativa ? "conversa-item--ativa" : null)"
+                            <a class="conversa-item @(item.Ativa ? "conversa-item--ativa" : null) @(item.QuantidadeNaoLidas > 0 ? "conversa-item--nova" : null)"
                                asp-action="Get"
                                asp-route-idDestinatario="@item.IdPessoa"
                                asp-route-idPessoa="@Model.IdPessoaEnviou"
                                asp-route-idImovel="@item.IdImovel"
                                aria-current="@(item.Ativa ? "true" : null)">
                                 <span class="conversa-item__nome">@NomeExibido(item.Nome)</span>
-                                <time class="conversa-item__hora" datetime="@item.DataEnvio?.ToString("s")">@Horario(item.DataEnvio, false)</time>
+                                <span class="conversa-item__lado">
+                                    <time class="conversa-item__hora" datetime="@item.DataEnvio?.ToString("s")">@Horario(item.DataEnvio, false)</time>
+                                    @if (item.QuantidadeNaoLidas > 0)
+                                    {
+                                        <span class="conversa-item__novas">
+                                            @item.QuantidadeNaoLidas
+                                            <span class="visually-hidden"> @(item.QuantidadeNaoLidas == 1 ? "mensagem nova" : "mensagens novas")</span>
+                                        </span>
+                                    }
+                                </span>
                                 @if (!string.IsNullOrWhiteSpace(item.NomeImovel))
                                 {
                                     <span class="conversa-item__imovel">@item.NomeImovel</span>

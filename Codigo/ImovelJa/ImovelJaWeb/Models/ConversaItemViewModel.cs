@@ -14,6 +14,8 @@ namespace ImovelJaWeb.Models
 
         public DateTime? DataEnvio { get; set; }
 
+        public int QuantidadeNaoLidas { get; set; }
+
         public bool Ativa { get; set; }
     }
 }

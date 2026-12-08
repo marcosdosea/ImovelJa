@@ -1125,10 +1125,42 @@ h1 {
     background-color: #E6EBEF;
 }
 
+.conversa-item--nova .conversa-item__nome,
+.conversa-item--nova .conversa-item__texto {
+    color: var(--cor-texto);
+    font-weight: 700;
+}
+
 .conversa-item__nome {
     font-weight: 700;
     overflow-wrap: anywhere;
 }
+
+.conversa-item__lado {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.conversa-item__novas {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background-color: var(--cor-primaria);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+    .conversa-item:hover .conversa-item__novas,
+    .conversa-item:focus .conversa-item__novas {
+        color: #FFFFFF;
+    }
 
 .conversa-item__hora {
     color: var(--cor-texto-suave);
