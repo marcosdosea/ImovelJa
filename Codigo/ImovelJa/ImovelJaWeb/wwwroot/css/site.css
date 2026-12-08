@@ -2622,3 +2622,220 @@ h1 {
 .caixa-inquilino .form-control {
     background-color: var(--cor-superficie);
 }
+
+/* Páginas de conta (Tela_002 e Tela_003): login, cadastro e recuperação de senha.
+   Uma coluna no celular (painel da marca em cima) e duas a partir do tablet. */
+
+.conta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1.5rem var(--respiro);
+    background: linear-gradient(180deg, var(--cor-primaria-clara) 0%, var(--cor-fundo) 100%);
+}
+
+.conta__cartao {
+    display: grid;
+    width: 100%;
+    max-width: 52rem;
+    overflow: hidden;
+    border-radius: 24px;
+    background-color: var(--cor-superficie);
+    box-shadow: 0 20px 40px rgba(31, 89, 124, 0.12);
+}
+
+.conta__painel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.5rem;
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--cor-primaria) 0%, var(--cor-primaria-escura) 100%);
+    color: #FFFFFF;
+    text-align: center;
+}
+
+    /* círculos decorativos do protótipo */
+    .conta__painel::before,
+    .conta__painel::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .conta__painel::before {
+        top: -4rem;
+        right: -4rem;
+        width: 10rem;
+        height: 10rem;
+    }
+
+    .conta__painel::after {
+        bottom: -3rem;
+        left: -3rem;
+        width: 8rem;
+        height: 8rem;
+    }
+
+.conta__logo {
+    position: relative;
+    display: inline-flex;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.conta__painel-titulo {
+    position: relative;
+    margin: 0;
+    font-family: var(--fonte-titulo);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.conta__painel-texto {
+    position: relative;
+    max-width: 16rem;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.875rem;
+}
+
+.conta__conteudo {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.75rem 1.5rem;
+}
+
+.conta__cabecalho h1 {
+    margin: 0;
+}
+
+.conta__cabecalho p {
+    margin: 0.35rem 0 0;
+    color: var(--cor-texto-suave);
+}
+
+.conta__formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+    .conta__formulario .validation-summary-errors ul {
+        margin: 0;
+    }
+
+.conta .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.conta .form-label {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.conta .form-control {
+    min-height: 3rem;
+    border-radius: 8px;
+}
+
+.conta__linha {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+    .conta__linha .form-check {
+        margin: 0;
+    }
+
+.conta__alternativa {
+    margin: 0;
+    color: var(--cor-texto-suave);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+    .conta__alternativa a {
+        font-weight: 700;
+    }
+
+.conta__enviar {
+    width: 100%;
+    padding-top: 0.875rem;
+    padding-bottom: 0.875rem;
+    box-shadow: 0 8px 16px rgba(31, 89, 124, 0.2);
+}
+
+.conta__voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    align-self: flex-start;
+    color: var(--cor-texto-suave);
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+    .conta__voltar:hover,
+    .conta__voltar:focus {
+        color: var(--cor-texto);
+    }
+
+    .conta__voltar svg {
+        width: 1rem;
+        height: 1rem;
+    }
+
+/* No celular, o painel só mostra a marca, para o formulário aparecer logo */
+@media (max-width: 767.98px) {
+
+    .conta__painel-texto {
+        display: none;
+    }
+}
+
+@media (min-width: 768px) {
+
+    .conta__cartao {
+        grid-template-columns: 2fr 3fr;
+    }
+
+    .conta__painel {
+        padding: 3rem 2rem;
+    }
+
+    .conta__conteudo {
+        padding: 3rem;
+    }
+}
+
+/* Nome do usuário logado no cabeçalho */
+.cabecalho__usuario {
+    max-width: 12rem;
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 399.98px) {
+
+    .cabecalho__usuario {
+        max-width: 7rem;
+    }
+}
