@@ -256,14 +256,14 @@ public class MensagemServiceTests
 
         // Assert
         Assert.IsFalse(mensagens.Any(mensagem => mensagem.IdPessoaEnviou == 3 || mensagem.IdPessoaRecebeu == 3));
-    }
+    }   
 
     [TestMethod]
     public void GetConversa_QuandoPessoaIgualOuAusente_DeveRetornarVazio()
     {
         // Act
         var mesmaPessoa = servicoMensagem.GetConversa(1, 1, null).ToList();
-        var semDestinatario = servicoMensagem.GetConversa(1, 0,null).ToList();
+        var semDestinatario = servicoMensagem.GetConversa(1, 0, null).ToList();
 
         // Assert
         Assert.HasCount(0, mesmaPessoa);
