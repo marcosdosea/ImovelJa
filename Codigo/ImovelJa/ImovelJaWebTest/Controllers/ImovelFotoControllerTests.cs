@@ -324,6 +324,24 @@ public class ImovelFotoControllerTests
     }
 
     [TestMethod]
+    public void Foto_QuandoPedeMiniaturaQueNaoExiste_DeveDevolverOArquivoInteiro()
+    {
+        // Arrange
+        var inteira = Png();
+        imovelServiceMock
+            .Setup(service => service.GetFoto(9))
+            .Returns(new FotoImovel { Id = 9, Arquivo = inteira, ArquivoMiniatura = null });
+
+        // Act
+        var resultado = controller.Foto(9, true);
+
+        // Assert
+        var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
+        CollectionAssert.AreEqual(inteira, arquivo.FileContents);
+        Assert.AreEqual("image/png", arquivo.ContentType);
+    }
+
+    [TestMethod]
     [DataRow("P", "D")] // pendente
     [DataRow("R", "D")] // reprovado
     [DataRow("A", "P")] // pausado

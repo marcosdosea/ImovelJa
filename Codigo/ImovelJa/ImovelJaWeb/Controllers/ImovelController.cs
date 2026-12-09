@@ -325,7 +325,9 @@ namespace ImovelJaWeb.Controllers
 
             var arquivo = foto == null
                 ? null
-                : miniatura ? foto.ArquivoMiniatura : foto.Arquivo;
+                : miniatura && foto.ArquivoMiniatura is { Length: > 0 }
+                    ? foto.ArquivoMiniatura
+                    : foto.Arquivo;
 
             if (arquivo == null || arquivo.Length == 0)
                 return NotFound();
@@ -433,23 +435,16 @@ namespace ImovelJaWeb.Controllers
 
                 byte[]? miniatura = null;
                 if (miniaturas != null && i < miniaturas.Count && miniaturas[i] != null && miniaturas[i].Length > 0)
-                    miniatura = LerArquivo(miniaturas[i]);
+                    miniatura = Methods.LerArquivo(miniaturas[i]);
 
                 lista.Add(new FotoImovel
                 {
-                    Arquivo = LerArquivo(arquivo),
+                    Arquivo = Methods.LerArquivo(arquivo),
                     ArquivoMiniatura = miniatura
                 });
             }
 
             return lista;
-        }
-
-        private static byte[] LerArquivo(IFormFile arquivo)
-        {
-            using var memoria = new MemoryStream();
-            arquivo.CopyTo(memoria);
-            return memoria.ToArray();
         }
 
         private void ValidarIntervalos(ImovelFiltroViewModel filtro)
