@@ -90,9 +90,10 @@ namespace ImovelJaWeb.Controllers
             return View(modelos);
         }
 
-        // GET: Imovel/Index?idPessoa=1
-        public ActionResult Index(uint idPessoa)
+        // GET: Imovel
+        public ActionResult Index()
         {
+            var idPessoa = pessoaLogada.GetIdPessoa() ?? 0;
             ViewData["IdPessoa"] = idPessoa;
             PrepararAlugueisDoInquilino(idPessoa);
             return View(ListarComMiniaturas(idPessoa));
