@@ -1,12 +1,10 @@
 using Core;
 using Core.Service;
 using ImovelJaWeb.Filter;
-using ImovelJaWeb.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Service;
 using ImovelJaWeb.Areas.Identity.Data;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace ImovelJaWeb
@@ -35,16 +33,16 @@ namespace ImovelJaWeb
                 options =>
                 {
                     // SignIn settings
-                    options.SignIn.RequireConfirmedAccount = false;
-                    options.SignIn.RequireConfirmedEmail = false;
+                    options.SignIn.RequireConfirmedAccount = true;
+                    options.SignIn.RequireConfirmedEmail = true;
                     options.SignIn.RequireConfirmedPhoneNumber = false;
 
                     // Password settings
                     options.Password.RequireDigit = true;
-                    options.Password.RequireLowercase = false;
-                    options.Password.RequireNonAlphanumeric = false;
-                    options.Password.RequireUppercase = false;
-                    options.Password.RequiredLength = 6;
+                    options.Password.RequireLowercase = true;
+                    options.Password.RequireNonAlphanumeric = true;
+                    options.Password.RequireUppercase = true;
+                    options.Password.RequiredLength = 8;
 
                     // Default User settings.
                     options.User.AllowedUserNameCharacters =
@@ -66,25 +64,12 @@ namespace ImovelJaWeb
 
             builder.Services.ConfigureApplicationCookie(options =>
             {
-                options.Cookie.Name = "ImovelJaCookieName";
+                options.Cookie.Name = "ImovelJa";
                 options.Cookie.HttpOnly = true;
                 options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
                 options.ReturnUrlParameter = CookieAuthenticationDefaults.ReturnUrlParameter;
                 options.SlidingExpiration = true;
             });
-
-            builder.Services.AddTransient<IEmailSender, EmailSender>();
-
-            // Sessão: guarda só o id da pessoa logada, com o mesmo tempo do cookie de login
-            builder.Services.AddDistributedMemoryCache();
-            builder.Services.AddSession(options =>
-            {
-                options.IdleTimeout = TimeSpan.FromMinutes(60);
-                options.Cookie.HttpOnly = true;
-                options.Cookie.IsEssential = true;
-            });
-            builder.Services.AddHttpContextAccessor();
-            builder.Services.AddScoped<IPessoaLogada, PessoaLogada>();
 
             builder.Services.AddTransient<IImovelService, ImovelService>();
             builder.Services.AddTransient<IPessoaService, PessoaService>();
@@ -110,8 +95,6 @@ namespace ImovelJaWeb
 
             app.UseAuthentication();
             app.UseAuthorization();
-
-            app.UseSession();
 
             app.MapRazorPages();
 
