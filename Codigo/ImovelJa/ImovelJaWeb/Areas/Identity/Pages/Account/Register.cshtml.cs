@@ -234,6 +234,7 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
                     }
                     else
                     {
+                        HttpContext.Session.Clear();
                         await _signInManager.SignInAsync(user, isPersistent: false);
                         return LocalRedirect(returnUrl);
                     }
