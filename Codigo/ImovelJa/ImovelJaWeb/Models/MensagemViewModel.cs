@@ -15,7 +15,6 @@ namespace ImovelJaWeb.Models
         public DateTime DataEnvio { get; set; }
 
         [Display(Name = "Remetente")]
-        [Range(1, uint.MaxValue, ErrorMessage = "O campo {0} é obrigatório")]
         public uint IdPessoaEnviou { get; set; }
 
         [Display(Name = "Destinatário")]
