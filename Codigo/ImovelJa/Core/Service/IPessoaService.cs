@@ -12,6 +12,7 @@ namespace Core.Service
         IEnumerable<Pessoa> GetAll();
         IEnumerable<Pessoa> GetUsuarios();
         Pessoa? GetByDocumento(string documento);
+        Pessoa? GetByEmail(string email);
         void Activate(uint id, bool ativo);
     }
 }
