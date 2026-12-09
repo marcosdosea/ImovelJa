@@ -1,6 +1,7 @@
 using Core;
 using Core.DTO;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -15,6 +16,7 @@ public class ImovelControllerTests
 {
     private Mock<IImovelService> imovelServiceMock = null!;
     private Mock<IAluguelService> aluguelServiceMock = null!;
+    private Mock<IPessoaLogada> pessoaLogadaMock = null!;
     private ImovelController controller = null!;
 
     [TestInitialize]
@@ -22,6 +24,7 @@ public class ImovelControllerTests
     {
         imovelServiceMock = new Mock<IImovelService>();
         aluguelServiceMock = new Mock<IAluguelService>();
+        pessoaLogadaMock = new Mock<IPessoaLogada>();
 
         aluguelServiceMock
             .Setup(service => service.GetByInquilino(It.IsAny<uint>()))
@@ -55,7 +58,7 @@ public class ImovelControllerTests
             .Setup(service => service.GetByProprietario(It.IsAny<uint>()))
             .Returns(Array.Empty<Imovel>());
 
-        controller = new ImovelController(imovelServiceMock.Object, aluguelServiceMock.Object);
+        controller = new ImovelController(imovelServiceMock.Object, aluguelServiceMock.Object, pessoaLogadaMock.Object);
     }
 
     [TestMethod]
@@ -1094,10 +1097,13 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
-    public void Details_QuandoIdPessoaEhOProprietario_DeveExibirAnuncioEmQualquerSituacao()
+    public void Details_QuandoPessoaLogadaEhOProprietario_DeveExibirAnuncioEmQualquerSituacao()
     {
+        // Arrange
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         // Act: o anúncio 1 está pendente e não entra na busca pública
-        var resultado = controller.Details(1, 1);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -1111,9 +1117,11 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
-    public void Details_QuandoIdPessoaEhOProprietarioEImovelEstaAlugado_DeveExibirOAnuncio()
+    public void Details_QuandoPessoaLogadaEhOProprietarioEImovelEstaAlugado_DeveExibirOAnuncio()
     {
         // Arrange
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         imovelServiceMock
             .Setup(service => service.GetDoProprietario(5, 1))
             .Returns(ObterImovelPublico(5, "A"));
@@ -1127,7 +1135,7 @@ public class ImovelControllerTests
             });
 
         // Act
-        var resultado = controller.Details(5, 1);
+        var resultado = controller.Details(5);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -1142,10 +1150,13 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
-    public void Details_QuandoIdPessoaNaoEhOProprietario_DeveManterARegraPublica()
+    public void Details_QuandoPessoaLogadaNaoEhOProprietario_DeveManterARegraPublica()
     {
+        // Arrange
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(2u);
+
         // Act
-        var resultado = controller.Details(1, 2);
+        var resultado = controller.Details(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -1154,10 +1165,13 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
-    public void Details_QuandoIdPessoaNaoEhOProprietarioMasAnuncioEhPublico_DeveExibirOAnuncio()
+    public void Details_QuandoPessoaLogadaNaoEhOProprietarioMasAnuncioEhPublico_DeveExibirOAnuncio()
     {
+        // Arrange
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(2u);
+
         // Act
-        var resultado = controller.Details(3, 2);
+        var resultado = controller.Details(3);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -1167,6 +1181,20 @@ public class ImovelControllerTests
         Assert.IsNull(viewResult.ViewData["Dono"]);
 
         imovelServiceMock.Verify(service => service.GetPublico(3), Times.Once);
+    }
+
+    [TestMethod]
+    public void Details_QuandoNaoHaPessoaLogada_NaoDeveExibirAnuncioDoDono()
+    {
+        // Act: sem login o id da pessoa não vem da sessão, então o anúncio pendente não aparece
+        var resultado = controller.Details(1);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+
+        imovelServiceMock.Verify(
+            service => service.GetDoProprietario(It.IsAny<uint>(), It.IsAny<uint>()),
+            Times.Never);
     }
 
     private static ImovelViewModel ObterModelo(uint id = 1, uint idPessoa = 1)
