@@ -12,12 +12,52 @@
     <p>Rápido e gratuito</p>
 </header>
 
-<form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="conta__formulario">
+@* Sem JavaScript, CPF, CNPJ e data de nascimento aparecem juntos e o servidor valida só os do tipo escolhido *@
+<form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="conta__formulario" data-tipo-pessoa-formulario>
     <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+    <fieldset class="tipo-pessoa">
+        <legend class="visually-hidden">Tipo de pessoa</legend>
+        <label class="tipo-pessoa__opcao">
+            <input type="radio" asp-for="Input.Tipo" value="F" />
+            Pessoa Física
+        </label>
+        <label class="tipo-pessoa__opcao">
+            <input type="radio" asp-for="Input.Tipo" value="J" />
+            Pessoa Jurídica
+        </label>
+    </fieldset>
+    <span asp-validation-for="Input.Tipo" class="text-danger"></span>
+
+    <div class="campo" data-tipo-pessoa="F">
+        <label asp-for="Input.Cpf" class="form-label"></label>
+        <input asp-for="Input.Cpf" class="form-control campo-cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" />
+        <span asp-validation-for="Input.Cpf" class="text-danger"></span>
+    </div>
+    <div class="campo" data-tipo-pessoa="J">
+        <label asp-for="Input.Cnpj" class="form-label"></label>
+        <input asp-for="Input.Cnpj" class="form-control campo-cnpj" placeholder="00.000.000/0000-00" maxlength="18" />
+        <span asp-validation-for="Input.Cnpj" class="text-danger"></span>
+    </div>
+    <div class="campo">
+        <label asp-for="Input.Nome" class="form-label"></label>
+        <input asp-for="Input.Nome" class="form-control" autocomplete="name" aria-required="true" placeholder="Seu nome completo" />
+        <span asp-validation-for="Input.Nome" class="text-danger"></span>
+    </div>
+    <div class="campo" data-tipo-pessoa="F">
+        <label asp-for="Input.DataNascimento" class="form-label"></label>
+        <input asp-for="Input.DataNascimento" class="form-control" autocomplete="bday" />
+        <span asp-validation-for="Input.DataNascimento" class="text-danger"></span>
+    </div>
     <div class="campo">
         <label asp-for="Input.Email" class="form-label"></label>
-        <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="seu@email.com" />
+        <input asp-for="Input.Email" class="form-control" autocomplete="email" aria-required="true" placeholder="seu@email.com" />
         <span asp-validation-for="Input.Email" class="text-danger"></span>
+    </div>
+    <div class="campo">
+        <label asp-for="Input.Telefone" class="form-label">Telefone <span class="conta__opcional">(opcional)</span></label>
+        <input asp-for="Input.Telefone" class="form-control campo-telefone" type="tel" autocomplete="tel" placeholder="(00) 00000-0000" maxlength="15" />
+        <span asp-validation-for="Input.Telefone" class="text-danger"></span>
     </div>
     <div class="campo">
         <label asp-for="Input.Password" class="form-label"></label>
