@@ -1,5 +1,6 @@
 using Core;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,7 @@ public class AssinaturaControllerTests
 {
     private Mock<IAssinaturaService> assinaturaServiceMock = null!;
     private Mock<IPlanoService> planoServiceMock = null!;
+    private Mock<IPessoaLogada> pessoaLogadaMock = null!;
     private AssinaturaController controller = null!;
 
     [TestInitialize]
@@ -20,6 +22,7 @@ public class AssinaturaControllerTests
     {
         assinaturaServiceMock = new Mock<IAssinaturaService>();
         planoServiceMock = new Mock<IPlanoService>();
+        pessoaLogadaMock = new Mock<IPessoaLogada>();
 
         assinaturaServiceMock
             .Setup(service => service.GetByPessoa(1))
@@ -49,7 +52,7 @@ public class AssinaturaControllerTests
             .Setup(service => service.Get(3))
             .Returns(ObterPlanosDeTeste().First(plano => plano.Id == 3));
 
-        controller = new AssinaturaController(assinaturaServiceMock.Object, planoServiceMock.Object)
+        controller = new AssinaturaController(assinaturaServiceMock.Object, planoServiceMock.Object, pessoaLogadaMock.Object)
         {
             TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>())
         };
@@ -58,8 +61,11 @@ public class AssinaturaControllerTests
     [TestMethod]
     public void Index_QuandoPessoaPossuiAssinatura_DeveRetornarViewComAssinaturaEPlanoAtual()
     {
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         // Act
-        var resultado = controller.Index(1);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -77,8 +83,11 @@ public class AssinaturaControllerTests
     [TestMethod]
     public void Index_QuandoPessoaNaoPossuiAssinatura_DeveRetornarViewSemPlanoAtual()
     {
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(3u);
+
         // Act
-        var resultado = controller.Index(3);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);

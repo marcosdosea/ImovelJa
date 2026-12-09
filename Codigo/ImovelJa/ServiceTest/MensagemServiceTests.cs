@@ -256,7 +256,7 @@ public class MensagemServiceTests
 
         // Assert
         Assert.IsFalse(mensagens.Any(mensagem => mensagem.IdPessoaEnviou == 3 || mensagem.IdPessoaRecebeu == 3));
-    }   
+    }
 
     [TestMethod]
     public void GetConversa_QuandoPessoaIgualOuAusente_DeveRetornarVazio()

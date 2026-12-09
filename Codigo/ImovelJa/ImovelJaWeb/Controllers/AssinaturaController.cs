@@ -1,4 +1,5 @@
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -11,16 +12,19 @@ namespace ImovelJaWeb.Controllers
     {
         private readonly IAssinaturaService assinaturaService;
         private readonly IPlanoService planoService;
+        private readonly IPessoaLogada pessoaLogada;
 
-        public AssinaturaController(IAssinaturaService assinaturaService, IPlanoService planoService)
+        public AssinaturaController(IAssinaturaService assinaturaService, IPlanoService planoService, IPessoaLogada pessoaLogada)
         {
             this.assinaturaService = assinaturaService;
             this.planoService = planoService;
+            this.pessoaLogada = pessoaLogada;
         }
 
-        // GET: Assinatura?idPessoa=5
-        public ActionResult Index(uint idPessoa)
+        // GET: Assinatura
+        public ActionResult Index()
         {
+            var idPessoa = pessoaLogada.GetIdPessoa() ?? 0;
             var assinatura = assinaturaService.GetByPessoa(idPessoa);
             var assinaturaViewModel = assinatura != null
                 ? AssinaturaMapper.ToViewModel(assinatura)

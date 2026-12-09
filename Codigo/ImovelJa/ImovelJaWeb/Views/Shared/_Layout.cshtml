@@ -1,8 +1,9 @@
-﻿@{
-    var perfil = ViewData["Perfil"] as string;
-    var administrador = perfil == "Administrador" && User.IsInRole("Administrador");
-    var usuario = perfil == "Usuario";
-    var nomeUsuario = ViewData["NomeUsuario"] as string ?? "Usuário";
+﻿@using ImovelJaWeb.Helpers
+@inject IPessoaLogada PessoaLogada
+@{
+    var logado = User.Identity?.IsAuthenticated == true;
+    var administrador = logado && User.IsInRole("Administrador");
+    var primeiroNome = logado ? PessoaLogada.GetPrimeiroNome() : null;
 }
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -22,7 +23,7 @@
     <header class="cabecalho">
         <div class="cabecalho__interno">
             <div class="cabecalho__marca">
-                @if (usuario)
+                @if (logado)
                 {
                     <button class="cabecalho__icone" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuPrincipal"
                             aria-controls="menuPrincipal" aria-label="Abrir o menu">
@@ -45,16 +46,7 @@
 
             @* Ações da conta: ficam sempre visíveis e só diminuem no celular *@
             <div class="cabecalho__conta">
-                @if (administrador)
-                {
-                    <form class="d-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                        <button type="submit" class="btn btn-sm btn-cabecalho">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-                            Sair
-                        </button>
-                    </form>
-                }
-                else if (usuario)
+                @if (logado)
                 {
                     <a class="cabecalho__icone" asp-area="" asp-controller="Mensagem" asp-action="Get" aria-label="Conversas">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
@@ -68,7 +60,7 @@
         </div>
     </header>
 
-    @if (usuario)
+    @if (logado)
     {
         @* Menu lateral de navegação (Tela_001.1): cada caso de uso acrescenta aqui as suas telas *@
         <nav class="offcanvas offcanvas-start menu-lateral" id="menuPrincipal" tabindex="-1" aria-labelledby="menuPrincipalTitulo">
@@ -76,14 +68,20 @@
                 <div class="menu-lateral__avatar" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" /></svg>
                 </div>
-                <p class="menu-lateral__titulo" id="menuPrincipalTitulo">Olá, @nomeUsuario</p>
+                <p class="menu-lateral__titulo" id="menuPrincipalTitulo">@(primeiroNome == null ? "Olá!" : $"Olá, {primeiroNome}")</p>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fechar o menu"></button>
             </div>
             <ul class="menu-lateral__links">
-                <li><a asp-area="" asp-controller="Home" asp-action="Index">Perfil</a></li>
-                <li><a asp-area="" asp-controller="Imovel" asp-action="Index" asp-route-idPessoa="@ViewData["IdPessoa"]">Gestão de imóveis</a></li>
+                @* O item Perfil volta quando a tela de perfil (Tela_009) existir *@
+                <li><a asp-area="" asp-controller="Imovel" asp-action="Index">Gestão de imóveis</a></li>
                 <li><a asp-area="" asp-controller="Mensagem" asp-action="Get">Conversas</a></li>
-                <li><a asp-area="" asp-controller="Assinatura" asp-action="Index" asp-route-idPessoa="@ViewData["IdPessoa"]">Planos</a></li>
+                <li><a asp-area="" asp-controller="Assinatura" asp-action="Index">Planos</a></li>
+                @if (administrador)
+                {
+                    <li><a asp-area="" asp-controller="Imovel" asp-action="Review">Validar anúncios</a></li>
+                    <li><a asp-area="" asp-controller="Usuario" asp-action="Index">Usuários</a></li>
+                    <li><a asp-area="" asp-controller="Plano" asp-action="Index">Gerenciar planos</a></li>
+                }
             </ul>
             <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
                 <button type="submit" class="btn menu-lateral__sair">Sair</button>

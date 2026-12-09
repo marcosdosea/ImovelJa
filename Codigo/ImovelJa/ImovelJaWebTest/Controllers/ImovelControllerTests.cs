@@ -591,13 +591,15 @@ public class ImovelControllerTests
     [TestMethod]
     public void Index_QuandoProprietarioTemAnuncios_DeveRetornarViewComOsAnuncios()
     {
-        // Arrange
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         imovelServiceMock
             .Setup(service => service.GetByProprietario(1))
             .Returns(ObterImoveisPendentesDeTeste());
 
         // Act
-        var resultado = controller.Index(1);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -613,8 +615,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Index_QuandoProprietarioNaoTemAnuncios_DeveRetornarViewComColecaoVazia()
     {
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(2u);
+
         // Act
-        var resultado = controller.Index(2);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -628,13 +633,15 @@ public class ImovelControllerTests
     [TestMethod]
     public void Index_QuandoPessoaSoEProprietaria_DeveListarOsAnunciosSemAluguel()
     {
-        // Arrange
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         imovelServiceMock
             .Setup(service => service.GetByProprietario(1))
             .Returns(new List<Imovel> { ObterImovelAlvo() });
 
         // Act
-        var resultado = controller.Index(1);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -648,7 +655,9 @@ public class ImovelControllerTests
     [TestMethod]
     public void Index_QuandoPessoaSoEInquilina_DeveListarSomenteOAluguelAtivo()
     {
-        // Arrange
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(2u);
+
         aluguelServiceMock
             .Setup(service => service.GetByInquilino(2))
             .Returns(new List<Aluguel>
@@ -658,7 +667,7 @@ public class ImovelControllerTests
             });
 
         // Act
-        var resultado = controller.Index(2);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -675,7 +684,9 @@ public class ImovelControllerTests
     [TestMethod]
     public void Index_QuandoPessoaEProprietariaEInquilina_DeveListarAnunciosEAluguel()
     {
-        // Arrange
+        // Arrange: a pessoa logada vem da sessão
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         imovelServiceMock
             .Setup(service => service.GetByProprietario(1))
             .Returns(new List<Imovel> { ObterImovelAlvo() });
@@ -684,7 +695,7 @@ public class ImovelControllerTests
             .Returns(new List<Aluguel> { ObterAluguel(8, "A", ObterImovelAlvo()) });
 
         // Act
-        var resultado = controller.Index(1);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);

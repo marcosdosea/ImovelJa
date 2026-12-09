@@ -28,6 +28,10 @@ public class PessoaLogadaTests
             .Setup(service => service.GetByEmail("bernardo.sa@gmail.com"))
             .Returns(new Pessoa { Id = 2, Email = "bernardo.sa@gmail.com", Status = "B" });
 
+        pessoaServiceMock
+            .Setup(service => service.Get(1))
+            .Returns(new Pessoa { Id = 1, Nome = "Maria José Santos", Email = "maria.santos@gmail.com", Status = "A" });
+
         sessao = new SessaoEmMemoria();
         httpContext = new DefaultHttpContext { Session = sessao };
 
@@ -103,6 +107,30 @@ public class PessoaLogadaTests
         // Assert
         Assert.IsNull(idPessoa);
         Assert.IsNull(sessao.GetInt32(PessoaLogada.SessionKeyIdPessoa));
+    }
+
+    [TestMethod]
+    public void GetPrimeiroNome_QuandoHaPessoaLogada_DeveRetornarSoOPrimeiroNome()
+    {
+        // Arrange
+        Entrar("maria.santos@gmail.com");
+
+        // Act
+        var nome = pessoaLogada.GetPrimeiroNome();
+
+        // Assert
+        Assert.AreEqual("Maria", nome);
+    }
+
+    [TestMethod]
+    public void GetPrimeiroNome_QuandoNaoHaLogin_DeveRetornarNulo()
+    {
+        // Act
+        var nome = pessoaLogada.GetPrimeiroNome();
+
+        // Assert
+        Assert.IsNull(nome);
+        pessoaServiceMock.Verify(service => service.Get(It.IsAny<uint>()), Times.Never);
     }
 
     private void Entrar(string email)

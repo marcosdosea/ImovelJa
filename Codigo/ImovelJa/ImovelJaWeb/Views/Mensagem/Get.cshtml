@@ -4,7 +4,6 @@
     var historico = ViewData["Historico"] as IList<MensagemViewModel> ?? new List<MensagemViewModel>();
     var conversas = ViewData["Conversas"] as IList<ConversaItemViewModel> ?? new List<ConversaItemViewModel>();
     var nomeDestinatario = ViewData["NomeDestinatario"] as string ?? string.Empty;
-    var nomePessoa = ViewData["NomePessoa"] as string ?? string.Empty;
     var nomeImovel = ViewData["NomeImovel"] as string;
     var idImovel = ViewData["IdImovel"] as uint?;
     var conversaAberta = ViewData["ConversaAberta"] as bool? == true;
@@ -13,10 +12,6 @@
         : "Conversas";
 
     ViewData["Title"] = titulo;
-    ViewData["Perfil"] = "Usuario";
-    ViewData["NomeUsuario"] = string.IsNullOrWhiteSpace(nomePessoa)
-        ? "Usuário"
-        : nomePessoa.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
 
     var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 
@@ -67,7 +62,6 @@
                             <a class="conversa-item @(item.Ativa ? "conversa-item--ativa" : null) @(item.QuantidadeNaoLidas > 0 ? "conversa-item--nova" : null)"
                                asp-action="Get"
                                asp-route-idDestinatario="@item.IdPessoa"
-                               asp-route-idPessoa="@Model.IdPessoaEnviou"
                                asp-route-idImovel="@item.IdImovel"
                                aria-current="@(item.Ativa ? "true" : null)">
                                 <span class="conversa-item__nome">@NomeExibido(item.Nome)</span>
@@ -104,7 +98,7 @@
             else
             {
                 <header class="conversa__cabecalho">
-                    <a class="voltar conversa__voltar" asp-action="Get" asp-route-idPessoa="@Model.IdPessoaEnviou" aria-label="Voltar para as conversas">
+                    <a class="voltar conversa__voltar" asp-action="Get" aria-label="Voltar para as conversas">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
                     </a>
                     <div>
@@ -140,19 +134,6 @@
                     @if (idImovel is > 0)
                     {
                         <input type="hidden" name="idImovel" value="@idImovel" />
-                    }
-
-                    @if (Model.IdPessoaEnviou == 0)
-                    {
-                        <div class="conversa__remetente">
-                            <label asp-for="IdPessoaEnviou"></label>
-                            <input asp-for="IdPessoaEnviou" class="campo-numero" inputmode="numeric" />
-                            <span asp-validation-for="IdPessoaEnviou"></span>
-                        </div>
-                    }
-                    else
-                    {
-                        <input type="hidden" asp-for="IdPessoaEnviou" />
                     }
 
                     <div class="conversa__linha">

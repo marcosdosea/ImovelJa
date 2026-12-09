@@ -40,5 +40,19 @@ namespace ImovelJaWeb.Helpers
             httpContext.Session.SetInt32(SessionKeyIdPessoa, (int)pessoa.Id);
             return pessoa.Id;
         }
+
+        /// <summary>
+        /// Devolve o primeiro nome da pessoa logada, para o cumprimento do menu
+        /// </summary>
+        /// <returns>primeiro nome ou nulo se não houver pessoa logada</returns>
+        public string? GetPrimeiroNome()
+        {
+            var idPessoa = GetIdPessoa();
+            var nome = idPessoa == null ? null : pessoaService.Get(idPessoa.Value)?.Nome;
+            if (string.IsNullOrWhiteSpace(nome))
+                return null;
+
+            return nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+        }
     }
 }

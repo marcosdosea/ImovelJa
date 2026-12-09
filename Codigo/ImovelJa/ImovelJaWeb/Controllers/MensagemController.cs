@@ -1,6 +1,7 @@
 using Core;
 using Core.DTO;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -16,27 +17,29 @@ namespace ImovelJaWeb.Controllers
         public const string ChaveNomeImovel = "NomeImovel";
         public const string ChaveConversas = "Conversas";
         public const string ChaveNomeDestinatario = "NomeDestinatario";
-        public const string ChaveNomePessoa = "NomePessoa";
         public const string ChaveConversaAberta = "ConversaAberta";
 
         private readonly IMensagemService mensagemService;
         private readonly IImovelService imovelService;
         private readonly IPessoaService pessoaService;
+        private readonly IPessoaLogada pessoaLogada;
 
         public MensagemController(
             IMensagemService mensagemService,
             IImovelService imovelService,
-            IPessoaService pessoaService)
+            IPessoaService pessoaService,
+            IPessoaLogada pessoaLogada)
         {
             this.mensagemService = mensagemService;
             this.imovelService = imovelService;
             this.pessoaService = pessoaService;
+            this.pessoaLogada = pessoaLogada;
         }
 
-        // GET: MensagemController/Get?idImovel=1&idPessoa=2
-        public ActionResult Get(uint idImovel, uint? idPessoa, uint? idDestinatario = null)
+        // GET: MensagemController/Get?idImovel=1&idDestinatario=2
+        public ActionResult Get(uint idImovel, uint? idDestinatario = null)
         {
-            var modelo = Montar(idImovel, idPessoa ?? 0, idDestinatario ?? 0, null);
+            var modelo = Montar(idImovel, pessoaLogada.GetIdPessoa() ?? 0, idDestinatario ?? 0, null);
             return View(modelo);
         }
 
@@ -45,6 +48,9 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Create(MensagemViewModel mensagem, uint? idImovel)
         {
+            // Quem envia é sempre a pessoa logada
+            mensagem.IdPessoaEnviou = pessoaLogada.GetIdPessoa() ?? 0;
+
             if (!ModelState.IsValid)
                 return View(nameof(Get), Montar(idImovel ?? 0, mensagem.IdPessoaEnviou, mensagem.IdPessoaRecebeu, mensagem));
 
@@ -63,7 +69,6 @@ namespace ImovelJaWeb.Controllers
             return RedirectToAction(nameof(Get), new
             {
                 idImovel,
-                idPessoa = mensagem.IdPessoaEnviou,
                 idDestinatario = mensagem.IdPessoaRecebeu
             });
         }
@@ -105,7 +110,6 @@ namespace ImovelJaWeb.Controllers
 
             ViewData[ChaveIdImovel] = imovel?.Id;
             ViewData[ChaveNomeImovel] = imovel?.Nome;
-            ViewData[ChaveNomePessoa] = Nome(pessoas, idPessoa);
             ViewData[ChaveNomeDestinatario] = Nome(pessoas, destinatario);
             ViewData[ChaveConversaAberta] = destinatario != 0;
             ViewData[ChaveHistorico] = Historico(idPessoa, destinatario, idConversa);

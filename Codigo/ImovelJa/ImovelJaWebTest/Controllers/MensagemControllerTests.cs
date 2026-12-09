@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Core;
 using Core.DTO;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -14,6 +15,7 @@ public class MensagemControllerTests
     private Mock<IMensagemService> mensagemServiceMock = null!;
     private Mock<IImovelService> imovelServiceMock = null!;
     private Mock<IPessoaService> pessoaServiceMock = null!;
+    private Mock<IPessoaLogada> pessoaLogadaMock = null!;
     private MensagemController controller = null!;
 
     [TestInitialize]
@@ -22,6 +24,10 @@ public class MensagemControllerTests
         mensagemServiceMock = new Mock<IMensagemService>();
         imovelServiceMock = new Mock<IImovelService>();
         pessoaServiceMock = new Mock<IPessoaService>();
+        pessoaLogadaMock = new Mock<IPessoaLogada>();
+
+        // Por padrão quem está logado é o João (pessoa 2), interessado no anúncio 1
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(2u);
 
         imovelServiceMock
             .Setup(service => service.Get(1))
@@ -55,14 +61,15 @@ public class MensagemControllerTests
         controller = new MensagemController(
             mensagemServiceMock.Object,
             imovelServiceMock.Object,
-            pessoaServiceMock.Object);
+            pessoaServiceMock.Object,
+            pessoaLogadaMock.Object);
     }
 
     [TestMethod]
     public void Get_QuandoAbrePeloAnuncio_DeveDestinarAoProprietario()
     {
         // Act
-        var resultado = controller.Get(1, 2);
+        var resultado = controller.Get(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -92,7 +99,7 @@ public class MensagemControllerTests
     public void Get_QuandoMontaALista_DeveMostrarQuemApareceAUltimaMensagemEAOrdem()
     {
         // Act
-        var resultado = controller.Get(1, 2);
+        var resultado = controller.Get(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -145,7 +152,8 @@ public class MensagemControllerTests
 
         Assert.AreEqual(nameof(MensagemController.Get), redirectResult.ActionName);
         Assert.AreEqual(1u, Convert.ToUInt32(redirectResult.RouteValues!["idImovel"]));
-        Assert.AreEqual(2u, Convert.ToUInt32(redirectResult.RouteValues["idPessoa"]));
+        Assert.AreEqual(1u, Convert.ToUInt32(redirectResult.RouteValues["idDestinatario"]));
+        Assert.IsFalse(redirectResult.RouteValues.ContainsKey("idPessoa"));
 
         mensagemServiceMock.Verify(
             service => service.Create(It.Is<Mensagem>(mensagem =>
@@ -153,6 +161,26 @@ public class MensagemControllerTests
                 && mensagem.IdPessoaEnviou == 2
                 && mensagem.IdPessoaRecebeu == 1
                 && mensagem.IdImovel == 1)),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void Create_QuandoFormularioTrazOutroRemetente_DeveEnviarEmNomeDaPessoaLogada()
+    {
+        // Arrange
+        var modelo = new MensagemViewModel
+        {
+            Texto = "Posso visitar amanhã?",
+            IdPessoaEnviou = 3,
+            IdPessoaRecebeu = 1
+        };
+
+        // Act
+        controller.Create(modelo, 1);
+
+        // Assert
+        mensagemServiceMock.Verify(
+            service => service.Create(It.Is<Mensagem>(mensagem => mensagem.IdPessoaEnviou == 2)),
             Times.Once);
     }
 
@@ -239,8 +267,11 @@ public class MensagemControllerTests
     [TestMethod]
     public void Get_QuandoProprietarioAbreAConversa_DeveMostrarONomeDoImovelNoCabecalho()
     {
+        // Arrange: a dona do anúncio (pessoa 1) abre a conversa com o João
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         // Act
-        var resultado = controller.Get(1, 1, 2);
+        var resultado = controller.Get(1, 2);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -280,7 +311,7 @@ public class MensagemControllerTests
             ]);
 
         // Act
-        var resultado = controller.Get(1, 2);
+        var resultado = controller.Get(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
