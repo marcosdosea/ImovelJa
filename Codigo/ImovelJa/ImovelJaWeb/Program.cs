@@ -35,20 +35,21 @@ namespace ImovelJaWeb
                 options =>
                 {
                     // SignIn settings
-                    options.SignIn.RequireConfirmedAccount = false;
-                    options.SignIn.RequireConfirmedEmail = false;
+                    options.SignIn.RequireConfirmedAccount = true;
+                    options.SignIn.RequireConfirmedEmail = true;
                     options.SignIn.RequireConfirmedPhoneNumber = false;
 
                     // Password settings
                     options.Password.RequireDigit = true;
-                    options.Password.RequireLowercase = false;
-                    options.Password.RequireNonAlphanumeric = false;
-                    options.Password.RequireUppercase = false;
-                    options.Password.RequiredLength = 6;
+                    options.Password.RequireLowercase = true;
+                    options.Password.RequireNonAlphanumeric = true;
+                    options.Password.RequireUppercase = true;
+                    options.Password.RequiredLength = 8;
 
                     // Default User settings.
                     options.User.AllowedUserNameCharacters =
                             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+                    options.User.RequireUniqueEmail = true;
 
                     // Default Lockout settings
                     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
@@ -64,9 +65,14 @@ namespace ImovelJaWeb
                 options.TokenLifespan = TimeSpan.FromHours(2)
             );
 
+            // Quem é bloqueado pelo administrador perde o login na próxima validação do cookie
+            builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+                options.ValidationInterval = TimeSpan.FromMinutes(1)
+            );
+
             builder.Services.ConfigureApplicationCookie(options =>
             {
-                options.Cookie.Name = "ImovelJaCookieName";
+                options.Cookie.Name = "ImovelJa";
                 options.Cookie.HttpOnly = true;
                 options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
                 options.ReturnUrlParameter = CookieAuthenticationDefaults.ReturnUrlParameter;

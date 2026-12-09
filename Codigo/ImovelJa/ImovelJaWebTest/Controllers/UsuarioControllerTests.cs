@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Core;
 using Core.Service;
+using ImovelJaWeb.Areas.Identity.Data;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Moq;
@@ -14,6 +16,7 @@ public class UsuarioControllerTests
 {
     private Mock<IPessoaService> pessoaServiceMock = null!;
     private Mock<IImovelService> imovelServiceMock = null!;
+    private Mock<UserManager<UsuarioIdentity>> userManagerMock = null!;
     private UsuarioController controller = null!;
 
     [TestInitialize]
@@ -21,6 +24,12 @@ public class UsuarioControllerTests
     {
         pessoaServiceMock = new Mock<IPessoaService>();
         imovelServiceMock = new Mock<IImovelService>();
+        userManagerMock = new Mock<UserManager<UsuarioIdentity>>(
+            Mock.Of<IUserStore<UsuarioIdentity>>(), null!, null!, null!, null!, null!, null!, null!, null!);
+
+        userManagerMock
+            .Setup(manager => manager.FindByEmailAsync("maria.santos@gmail.com"))
+            .ReturnsAsync(new UsuarioIdentity { Email = "maria.santos@gmail.com" });
 
         pessoaServiceMock
             .Setup(service => service.GetUsuarios())
@@ -40,7 +49,8 @@ public class UsuarioControllerTests
 
         controller = new UsuarioController(
             pessoaServiceMock.Object,
-            imovelServiceMock.Object)
+            imovelServiceMock.Object,
+            userManagerMock.Object)
         {
             TempData = new TempDataDictionary(
                 new DefaultHttpContext(),
@@ -186,10 +196,10 @@ public class UsuarioControllerTests
     }
 
     [TestMethod]
-    public void Activate_QuandoPessoaExiste_DeveBloquearContaERedirecionarParaLista()
+    public async Task Activate_QuandoPessoaExiste_DeveBloquearContaERedirecionarParaLista()
     {
         // Act
-        var resultado = controller.Activate(1, false);
+        var resultado = await controller.Activate(1, false);
 
         // Assert
         VerificarRedirecionamentoParaLista(resultado);
@@ -200,10 +210,15 @@ public class UsuarioControllerTests
 
         Assert.AreEqual("Usuário bloqueado com sucesso.", controller.TempData["Mensagem"]);
         Assert.IsNull(controller.TempData["Erro"]);
+
+        // O login de quem foi bloqueado deixa de valer
+        userManagerMock.Verify(
+            manager => manager.UpdateSecurityStampAsync(It.Is<UsuarioIdentity>(usuario => usuario.Email == "maria.santos@gmail.com")),
+            Times.Once);
     }
 
     [TestMethod]
-    public void Activate_QuandoPessoaNaoExiste_DeveRedirecionarComMensagemDeErro()
+    public async Task Activate_QuandoPessoaNaoExiste_DeveRedirecionarComMensagemDeErro()
     {
         // Arrange
         const string mensagem = "Pessoa não encontrada.";
@@ -213,7 +228,7 @@ public class UsuarioControllerTests
             .Throws(new ServiceException(mensagem));
 
         // Act
-        var resultado = controller.Activate(999, false);
+        var resultado = await controller.Activate(999, false);
 
         // Assert
         VerificarRedirecionamentoParaLista(resultado);
@@ -223,10 +238,10 @@ public class UsuarioControllerTests
     }
 
     [TestMethod]
-    public void Activate_QuandoPessoaExiste_DeveAtivarContaERedirecionarParaLista()
+    public async Task Activate_QuandoPessoaExiste_DeveAtivarContaERedirecionarParaLista()
     {
         // Act
-        var resultado = controller.Activate(2, true);
+        var resultado = await controller.Activate(2, true);
 
         // Assert
         VerificarRedirecionamentoParaLista(resultado);
@@ -237,6 +252,10 @@ public class UsuarioControllerTests
 
         Assert.AreEqual("Usuário ativado com sucesso.", controller.TempData["Mensagem"]);
         Assert.IsNull(controller.TempData["Erro"]);
+
+        userManagerMock.Verify(
+            manager => manager.UpdateSecurityStampAsync(It.IsAny<UsuarioIdentity>()),
+            Times.Never);
     }
 
     [TestMethod]
