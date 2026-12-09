@@ -75,6 +75,17 @@ namespace ImovelJaWeb
 
             builder.Services.AddTransient<IEmailSender, EmailSender>();
 
+            // Sessão: guarda só o id da pessoa logada, com o mesmo tempo do cookie de login
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(60);
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IPessoaLogada, PessoaLogada>();
+
             builder.Services.AddTransient<IImovelService, ImovelService>();
             builder.Services.AddTransient<IPessoaService, PessoaService>();
             builder.Services.AddTransient<IMensagemService, MensagemService>();
@@ -99,6 +110,8 @@ namespace ImovelJaWeb
 
             app.UseAuthentication();
             app.UseAuthorization();
+
+            app.UseSession();
 
             app.MapRazorPages();
 
