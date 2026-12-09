@@ -4,12 +4,6 @@
     ViewData["Title"] = Model.Id == 0 ? "Anúncio" : Model.Nome;
 
     var dono = ViewData["Dono"] as bool? == true;
-    if (dono)
-    {
-        ViewData["Perfil"] = "Usuario";
-        ViewData["NomeUsuario"] = "Proprietário";
-        ViewData["IdPessoa"] = Model.IdPessoaProprietario;
-    }
 
     var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     var fotos = ViewData["Fotos"] as IList<uint> ?? new List<uint>();

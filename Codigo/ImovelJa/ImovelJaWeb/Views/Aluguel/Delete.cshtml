@@ -5,7 +5,6 @@
 
 @{
     ViewData["Title"] = "Cancelar Aluguel";
-    ViewData["Perfil"] = "Usuario";
 
     var imovel = Model.Imovel;
     var nomeInquilino = string.IsNullOrWhiteSpace(Model.Inquilino?.Nome) ? "o inquilino" : Model.Inquilino.Nome;

@@ -2,8 +2,6 @@
 
 @{
     ViewData["Title"] = "Gestão de imóveis";
-    ViewData["Perfil"] = "Usuario";
-    ViewData["NomeUsuario"] = "Proprietário";
 
     var idPessoa = ViewData["IdPessoa"] is uint pessoa ? pessoa : 0u;
     var comMiniatura = ViewData["ImoveisComMiniatura"] as IEnumerable<uint>;

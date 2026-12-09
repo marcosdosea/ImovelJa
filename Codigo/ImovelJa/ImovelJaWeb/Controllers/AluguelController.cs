@@ -329,13 +329,6 @@ namespace ImovelJaWeb.Controllers
         private void PrepararPessoa(uint idPessoa)
         {
             ViewData[ChaveIdPessoa] = idPessoa;
-
-            if (idPessoa == 0)
-                return;
-
-            var pessoa = pessoaService.Get(idPessoa);
-            if (pessoa != null && !string.IsNullOrWhiteSpace(pessoa.Nome))
-                ViewData["NomeUsuario"] = pessoa.Nome;
         }
 
         private Imovel? BuscarImovel(Aluguel aluguel)
