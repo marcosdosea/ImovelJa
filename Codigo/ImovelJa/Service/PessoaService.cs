@@ -115,6 +115,17 @@ namespace Service
         }
 
         /// <summary>
+        /// Busca uma pessoa pelo e-mail, que é o login da conta
+        /// </summary>
+        /// <param name="email">e-mail da pessoa</param>
+        /// <returns>dados da pessoa ou nulo se não for encontrada</returns>
+        public Pessoa? GetByEmail(string email)
+        {
+            return context.Pessoas.AsNoTracking()
+                .FirstOrDefault(p => p.Email == email);
+        }
+
+        /// <summary>
         /// Ativa ou bloqueia a conta de uma pessoa
         /// </summary>
         /// <param name="id">id da pessoa</param>

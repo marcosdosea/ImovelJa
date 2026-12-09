@@ -8,6 +8,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Core.Service;
 using ImovelJaWeb.Areas.Identity.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using Util;
 
 namespace ImovelJaWeb.Areas.Identity.Pages.Account
 {
@@ -22,11 +24,13 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
     {
         private readonly SignInManager<UsuarioIdentity> _signInManager;
         private readonly ILogger<LoginModel> _logger;
+        private readonly IPessoaService _pessoaService;
 
-        public LoginModel(SignInManager<UsuarioIdentity> signInManager, ILogger<LoginModel> logger)
+        public LoginModel(SignInManager<UsuarioIdentity> signInManager, ILogger<LoginModel> logger, IPessoaService pessoaService)
         {
             _signInManager = signInManager;
             _logger = logger;
+            _pessoaService = pessoaService;
         }
 
         /// <summary>
@@ -65,10 +69,9 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required(ErrorMessage = "O e-mail é obrigatório.")]
-            [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
-            [Display(Name = "E-mail")]
-            public string Email { get; set; }
+            [Required(ErrorMessage = "Informe o e-mail, o CPF ou o CNPJ.")]
+            [Display(Name = "E-mail, CPF ou CNPJ")]
+            public string Acesso { get; set; }
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -114,9 +117,20 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             {
                 // This doesn't count login failures towards account lockout
                 // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-                var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+                var email = EmailDoAcesso(Input.Acesso);
+                var result = await _signInManager.PasswordSignInAsync(email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
                 if (result.Succeeded)
                 {
+                    // Pessoa bloqueada pelo administrador não entra, mesmo com a senha certa
+                    if (_pessoaService.GetByEmail(email)?.Status == "B")
+                    {
+                        await _signInManager.SignOutAsync();
+                        ModelState.AddModelError(string.Empty, "Sua conta está bloqueada. Entre em contato com o administrador.");
+                        return Page();
+                    }
+
+                    // Começa a sessão sem dados de um login anterior
+                    HttpContext.Session.Clear();
                     _logger.LogInformation("User logged in.");
                     return LocalRedirect(returnUrl);
                 }
@@ -131,13 +145,25 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
                 }
                 else
                 {
-                    ModelState.AddModelError(string.Empty, "E-mail ou senha incorretos.");
+                    ModelState.AddModelError(string.Empty, "Usuário ou senha incorretos.");
                     return Page();
                 }
             }
 
             // If we got this far, something failed, redisplay form
             return Page();
+        }
+
+        /// <summary>
+        /// O login do Identity é o e-mail. Quando a pessoa digita CPF ou CNPJ, busca o e-mail da pessoa com esse documento
+        /// </summary>
+        private string EmailDoAcesso(string acesso)
+        {
+            if (acesso.Contains('@'))
+                return acesso.Trim();
+
+            var pessoa = _pessoaService.GetByDocumento(Methods.NormalizarCnpj(acesso));
+            return pessoa?.Email ?? acesso.Trim();
         }
     }
 }

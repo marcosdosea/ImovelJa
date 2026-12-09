@@ -204,6 +204,28 @@ public class PessoaServiceTests
     }
 
     [TestMethod]
+    public void GetByEmail_QuandoEmailExiste_DeveRetornarPessoaCorrespondente()
+    {
+        // Act
+        var pessoa = servicoPessoa.GetByEmail("bernardo.sa@gmail.com");
+
+        // Assert
+        Assert.IsNotNull(pessoa);
+        Assert.AreEqual(2u, pessoa.Id);
+        Assert.AreEqual("Bernardo Santos Silva", pessoa.Nome);
+    }
+
+    [TestMethod]
+    public void GetByEmail_QuandoEmailNaoExiste_DeveRetornarNulo()
+    {
+        // Act
+        var pessoa = servicoPessoa.GetByEmail("naocadastrado@gmail.com");
+
+        // Assert
+        Assert.IsNull(pessoa);
+    }
+
+    [TestMethod]
     public void Activate_QuandoAtivoFalso_DeveBloquearConta()
     {
         // Act

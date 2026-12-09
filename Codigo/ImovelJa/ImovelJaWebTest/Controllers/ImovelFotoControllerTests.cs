@@ -1,10 +1,12 @@
 using Core;
 using Core.DTO;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using System.Security.Claims;
 
 namespace ImovelJaWeb.Controllers.Tests;
 
@@ -13,6 +15,7 @@ public class ImovelFotoControllerTests
 {
     private Mock<IImovelService> imovelServiceMock = null!;
     private Mock<IAluguelService> aluguelServiceMock = null!;
+    private Mock<IPessoaLogada> pessoaLogadaMock = null!;
     private ImovelController controller = null!;
 
     [TestInitialize]
@@ -20,6 +23,7 @@ public class ImovelFotoControllerTests
     {
         imovelServiceMock = new Mock<IImovelService>();
         aluguelServiceMock = new Mock<IAluguelService>();
+        pessoaLogadaMock = new Mock<IPessoaLogada>();
 
         aluguelServiceMock
             .Setup(service => service.GetByInquilino(It.IsAny<uint>()))
@@ -33,7 +37,12 @@ public class ImovelFotoControllerTests
             .Setup(service => service.GetByProprietario(It.IsAny<uint>()))
             .Returns(Array.Empty<Imovel>());
 
-        controller = new ImovelController(imovelServiceMock.Object, aluguelServiceMock.Object);
+        // Por padrão o anúncio está aprovado e disponível, então as fotos são públicas
+        imovelServiceMock
+            .Setup(service => service.Get(It.IsAny<uint>()))
+            .Returns((uint id) => ObterImovel(id));
+
+        controller = new ImovelController(imovelServiceMock.Object, aluguelServiceMock.Object, pessoaLogadaMock.Object);
     }
 
     [TestMethod]
@@ -285,7 +294,7 @@ public class ImovelFotoControllerTests
         var inteira = Png();
         imovelServiceMock
             .Setup(service => service.GetFoto(9))
-            .Returns(new FotoImovel { Id = 9, Arquivo = inteira, ArquivoMiniatura = Jpeg(8) });
+            .Returns(new FotoImovel { Id = 9, IdImovel = 1, Arquivo = inteira, ArquivoMiniatura = Jpeg(8) });
 
         // Act
         var resultado = controller.Foto(9);
@@ -303,7 +312,7 @@ public class ImovelFotoControllerTests
         var reduzida = Jpeg(8);
         imovelServiceMock
             .Setup(service => service.GetFoto(9))
-            .Returns(new FotoImovel { Id = 9, Arquivo = Png(), ArquivoMiniatura = reduzida });
+            .Returns(new FotoImovel { Id = 9, IdImovel = 1, Arquivo = Png(), ArquivoMiniatura = reduzida });
 
         // Act
         var resultado = controller.Foto(9, true);
@@ -330,6 +339,87 @@ public class ImovelFotoControllerTests
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
         CollectionAssert.AreEqual(inteira, arquivo.FileContents);
         Assert.AreEqual("image/png", arquivo.ContentType);
+    }
+
+    [TestMethod]
+    [DataRow("P", "D")] // pendente
+    [DataRow("R", "D")] // reprovado
+    [DataRow("A", "P")] // pausado
+    public void Foto_QuandoAnuncioNaoEhPublicoESemLogin_DeveRetornarNotFound(string validacao, string status)
+    {
+        // Arrange
+        AnuncioNaoPublico(4, validacao, status);
+        imovelServiceMock
+            .Setup(service => service.GetFoto(9))
+            .Returns(new FotoImovel { Id = 9, IdImovel = 4, Arquivo = Png(), ArquivoMiniatura = Jpeg(8) });
+
+        // Act
+        var resultado = controller.Foto(9);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+    }
+
+    [TestMethod]
+    public void Miniatura_QuandoAnuncioNaoEhPublicoEPessoaLogadaNaoEhODono_DeveRetornarNotFound()
+    {
+        // Arrange
+        AnuncioNaoPublico(4, "P", "D");
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(2u);
+        imovelServiceMock.Setup(service => service.GetMiniatura(4)).Returns(Jpeg(16));
+
+        // Act
+        var resultado = controller.Miniatura(4);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+        imovelServiceMock.Verify(service => service.GetMiniatura(It.IsAny<uint>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Miniatura_QuandoAnuncioNaoEhPublicoEPessoaLogadaEhODono_DeveDevolverOArquivo()
+    {
+        // Arrange
+        AnuncioNaoPublico(4, "P", "D");
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+        var reduzida = Jpeg(16);
+        imovelServiceMock.Setup(service => service.GetMiniatura(4)).Returns(reduzida);
+
+        // Act
+        var resultado = controller.Miniatura(4);
+
+        // Assert
+        var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
+        CollectionAssert.AreEqual(reduzida, arquivo.FileContents);
+    }
+
+    [TestMethod]
+    public void Miniatura_QuandoAnuncioNaoEhPublicoEUsuarioEhAdministrador_DeveDevolverOArquivo()
+    {
+        // Arrange
+        AnuncioNaoPublico(4, "P", "D");
+        var administrador = new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, "Administrador") }, "Teste");
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(administrador) }
+        };
+        var reduzida = Jpeg(16);
+        imovelServiceMock.Setup(service => service.GetMiniatura(4)).Returns(reduzida);
+
+        // Act
+        var resultado = controller.Miniatura(4);
+
+        // Assert
+        var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
+        CollectionAssert.AreEqual(reduzida, arquivo.FileContents);
+    }
+
+    private void AnuncioNaoPublico(uint id, string validacao, string status)
+    {
+        var imovel = ObterImovel(id);
+        imovel.StatusValidacao = validacao;
+        imovel.Status = status;
+        imovelServiceMock.Setup(service => service.Get(id)).Returns(imovel);
     }
 
     private static ImovelViewModel ObterModelo(uint id = 1, uint idPessoa = 1)

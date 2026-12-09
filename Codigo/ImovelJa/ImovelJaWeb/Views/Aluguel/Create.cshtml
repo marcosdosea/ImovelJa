@@ -9,14 +9,13 @@
 
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var imovel = Model.Imovel;
-    var idPessoa = ViewData["IdPessoa"] is uint informado ? informado : imovel?.IdPessoaProprietario ?? 0u;
     var local = imovel == null
         ? string.Empty
         : string.Join(" — ", new[] { imovel.Nome, imovel.Cidade }.Where(parte => !string.IsNullOrWhiteSpace(parte)));
 }
 
 <div class="titulo-pagina">
-    <a class="voltar" asp-controller="Imovel" asp-action="Details" asp-route-id="@Model.IdImovel" asp-route-idPessoa="@idPessoa" aria-label="Voltar para o anúncio">
+    <a class="voltar" asp-controller="Imovel" asp-action="Details" asp-route-id="@Model.IdImovel" aria-label="Voltar para o anúncio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
     </a>
     <div>
@@ -90,7 +89,7 @@
         </div>
 
         <div class="acoes-formulario">
-            <a class="btn btn-outline-primary" asp-controller="Imovel" asp-action="Details" asp-route-id="@Model.IdImovel" asp-route-idPessoa="@idPessoa">Cancelar</a>
+            <a class="btn btn-outline-primary" asp-controller="Imovel" asp-action="Details" asp-route-id="@Model.IdImovel">Cancelar</a>
             <button type="submit" class="btn btn-primary">Salvar</button>
         </div>
     </form>
