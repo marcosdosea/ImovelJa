@@ -1,10 +1,12 @@
 using Core;
 using Core.Service;
 using ImovelJaWeb.Filter;
+using ImovelJaWeb.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Service;
 using ImovelJaWeb.Areas.Identity.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace ImovelJaWeb
@@ -70,6 +72,8 @@ namespace ImovelJaWeb
                 options.ReturnUrlParameter = CookieAuthenticationDefaults.ReturnUrlParameter;
                 options.SlidingExpiration = true;
             });
+
+            builder.Services.AddTransient<IEmailSender, EmailSender>();
 
             builder.Services.AddTransient<IImovelService, ImovelService>();
             builder.Services.AddTransient<IPessoaService, PessoaService>();
