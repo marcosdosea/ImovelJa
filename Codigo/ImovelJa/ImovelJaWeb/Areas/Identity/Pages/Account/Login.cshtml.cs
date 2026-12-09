@@ -117,9 +117,20 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             {
                 // This doesn't count login failures towards account lockout
                 // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-                var result = await _signInManager.PasswordSignInAsync(EmailDoAcesso(Input.Acesso), Input.Password, Input.RememberMe, lockoutOnFailure: false);
+                var email = EmailDoAcesso(Input.Acesso);
+                var result = await _signInManager.PasswordSignInAsync(email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
                 if (result.Succeeded)
                 {
+                    // Pessoa bloqueada pelo administrador não entra, mesmo com a senha certa
+                    if (_pessoaService.GetByEmail(email)?.Status == "B")
+                    {
+                        await _signInManager.SignOutAsync();
+                        ModelState.AddModelError(string.Empty, "Sua conta está bloqueada. Entre em contato com o administrador.");
+                        return Page();
+                    }
+
+                    // Começa a sessão sem dados de um login anterior
+                    HttpContext.Session.Clear();
                     _logger.LogInformation("User logged in.");
                     return LocalRedirect(returnUrl);
                 }
