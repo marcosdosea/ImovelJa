@@ -49,6 +49,7 @@ namespace ImovelJaWeb
                     // Default User settings.
                     options.User.AllowedUserNameCharacters =
                             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+                    options.User.RequireUniqueEmail = true;
 
                     // Default Lockout settings
                     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
@@ -62,6 +63,11 @@ namespace ImovelJaWeb
             builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
                 //sets a 2 hour lifetime of the generated token to reset password/email/phone number
                 options.TokenLifespan = TimeSpan.FromHours(2)
+            );
+
+            // Quem é bloqueado pelo administrador perde o login na próxima validação do cookie
+            builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+                options.ValidationInterval = TimeSpan.FromMinutes(1)
             );
 
             builder.Services.ConfigureApplicationCookie(options =>
