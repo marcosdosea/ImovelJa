@@ -148,8 +148,8 @@ public class RegisterInputModelTests
             DataNascimento = new DateTime(1990, 5, 10),
             Email = "maria@email.com",
             Telefone = "(79) 99999-8888",
-            Password = "senha1",
-            ConfirmPassword = "senha1"
+            Password = "Senha@123",
+            ConfirmPassword = "Senha@123"
         };
     }
 
@@ -161,8 +161,8 @@ public class RegisterInputModelTests
             Cnpj = CnpjAlfanumericoValido,
             Nome = "Imobiliária Centro",
             Email = "contato@imobiliaria.com",
-            Password = "senha1",
-            ConfirmPassword = "senha1"
+            Password = "Senha@123",
+            ConfirmPassword = "Senha@123"
         };
     }
 
