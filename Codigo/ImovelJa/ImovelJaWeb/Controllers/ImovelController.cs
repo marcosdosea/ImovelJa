@@ -1,5 +1,6 @@
 using Core;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,11 +14,13 @@ namespace ImovelJaWeb.Controllers
     {
         private readonly IImovelService imovelService;
         private readonly IAluguelService aluguelService;
+        private readonly IPessoaLogada pessoaLogada;
 
-        public ImovelController(IImovelService imovelService, IAluguelService aluguelService)
+        public ImovelController(IImovelService imovelService, IAluguelService aluguelService, IPessoaLogada pessoaLogada)
         {
             this.imovelService = imovelService;
             this.aluguelService = aluguelService;
+            this.pessoaLogada = pessoaLogada;
         }
 
         // GET: ImovelController/Review
@@ -271,15 +274,16 @@ namespace ImovelJaWeb.Controllers
 
         // GET: ImovelController/Details/5
         [AllowAnonymous]
-        public ActionResult Details(uint id, uint idPessoa = 0)
+        public ActionResult Details(uint id)
         {
-            if (idPessoa != 0)
+            var idPessoa = pessoaLogada.GetIdPessoa();
+            if (idPessoa != null)
             {
-                var doDono = imovelService.GetDoProprietario(id, idPessoa);
+                var doDono = imovelService.GetDoProprietario(id, idPessoa.Value);
                 if (doDono != null)
                 {
                     ViewData["Dono"] = true;
-                    ViewData["IdPessoa"] = idPessoa;
+                    ViewData["IdPessoa"] = idPessoa.Value;
                     ViewData["IdAluguel"] = aluguelService.GetByImovel(id)
                         .FirstOrDefault(aluguel => aluguel.Status == "A")?.Id;
                     PrepararGaleria(id);
@@ -301,6 +305,9 @@ namespace ImovelJaWeb.Controllers
         [AllowAnonymous]
         public ActionResult Miniatura(uint id)
         {
+            if (!PodeVerFotos(id))
+                return NotFound();
+
             var arquivo = imovelService.GetMiniatura(id);
             if (arquivo == null || arquivo.Length == 0)
                 return NotFound();
@@ -313,6 +320,9 @@ namespace ImovelJaWeb.Controllers
         public ActionResult Foto(uint id, bool miniatura = false)
         {
             var foto = imovelService.GetFoto(id);
+            if (foto != null && !PodeVerFotos(foto.IdImovel))
+                return NotFound();
+
             var arquivo = foto == null
                 ? null
                 : miniatura ? foto.ArquivoMiniatura : foto.Arquivo;
@@ -351,6 +361,24 @@ namespace ImovelJaWeb.Controllers
         {
             var comMiniatura = imovelService.GetImoveisComMiniatura(ids) ?? Enumerable.Empty<uint>();
             ViewData["ImoveisComMiniatura"] = comMiniatura.ToHashSet();
+        }
+
+        /// <summary>
+        /// Fotos de anúncio aprovado e não pausado são públicas. Pendente, reprovado ou pausado só para o proprietário logado e o Administrador
+        /// </summary>
+        private bool PodeVerFotos(uint idImovel)
+        {
+            var imovel = imovelService.Get(idImovel);
+            if (imovel == null)
+                return false;
+
+            if (imovel.StatusValidacao == "A" && imovel.Status != "P")
+                return true;
+
+            if (User?.IsInRole("Administrador") == true)
+                return true;
+
+            return imovel.IdPessoaProprietario == pessoaLogada.GetIdPessoa();
         }
 
         private void PrepararGaleria(uint idImovel)
