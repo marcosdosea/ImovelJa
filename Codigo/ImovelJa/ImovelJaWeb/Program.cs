@@ -1,10 +1,12 @@
 using Core;
 using Core.Service;
 using ImovelJaWeb.Filter;
+using ImovelJaWeb.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Service;
 using ImovelJaWeb.Areas.Identity.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace ImovelJaWeb
@@ -71,6 +73,19 @@ namespace ImovelJaWeb
                 options.SlidingExpiration = true;
             });
 
+            builder.Services.AddTransient<IEmailSender, EmailSender>();
+
+            // Sessão: guarda só o id da pessoa logada, com o mesmo tempo do cookie de login
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(60);
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IPessoaLogada, PessoaLogada>();
+
             builder.Services.AddTransient<IImovelService, ImovelService>();
             builder.Services.AddTransient<IPessoaService, PessoaService>();
             builder.Services.AddTransient<IMensagemService, MensagemService>();
@@ -95,6 +110,8 @@ namespace ImovelJaWeb
 
             app.UseAuthentication();
             app.UseAuthorization();
+
+            app.UseSession();
 
             app.MapRazorPages();
 
