@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-
+using Microsoft.AspNetCore.Http;
 namespace Util
 {
     public class Methods
@@ -246,6 +246,18 @@ namespace Util
                 TipoArquivo.Png => extensao == ".png",
                 _ => false
             };
+        }
+
+        /// <summary>
+        /// Copia o conteúdo de um arquivo enviado para um vetor de bytes
+        /// </summary>
+        /// <param name="arquivo">arquivo enviado pelo formulário</param>
+        /// <returns>conteúdo do arquivo</returns>
+        public static byte[] LerArquivo(IFormFile arquivo)
+        {
+            using var memoria = new MemoryStream();
+            arquivo.CopyTo(memoria);
+            return memoria.ToArray();
         }
     }
 }

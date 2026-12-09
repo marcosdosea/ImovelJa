@@ -99,7 +99,7 @@ namespace ImovelJaWeb.Controllers
                     return NotFound();
 
                 if (comprovante != null && comprovante.Length > 0)
-                    pagamentoViewModel.Comprovante = LerArquivo(comprovante);
+                    pagamentoViewModel.Comprovante = Methods.LerArquivo(comprovante);
 
                 pagamentoService.Create(PagamentoMapper.ToEntity(pagamentoViewModel));
             }
@@ -159,7 +159,7 @@ namespace ImovelJaWeb.Controllers
                 pagamentoViewModel.MesReferencia = atual.MesReferencia;
 
                 if (comprovante != null && comprovante.Length > 0)
-                    pagamentoViewModel.Comprovante = LerArquivo(comprovante);
+                    pagamentoViewModel.Comprovante = Methods.LerArquivo(comprovante);
 
                 pagamentoService.Edit(PagamentoMapper.ToEntity(pagamentoViewModel));
             }
@@ -245,13 +245,6 @@ namespace ImovelJaWeb.Controllers
 
             if (resultado != ValidationResult.Success && !string.IsNullOrWhiteSpace(resultado?.ErrorMessage))
                 ModelState.AddModelError(nameof(comprovante), resultado.ErrorMessage);
-        }
-
-        private static byte[] LerArquivo(IFormFile arquivo)
-        {
-            using var memoria = new MemoryStream();
-            arquivo.CopyTo(memoria);
-            return memoria.ToArray();
         }
     }
 }

@@ -92,7 +92,7 @@ namespace ImovelJaWeb.Controllers
             }
 
             if (model.Contrato != null && model.Contrato.Length > 0)
-                aluguel.ArquivoContrato = LerArquivo(model.Contrato);
+                aluguel.ArquivoContrato = Methods.LerArquivo(model.Contrato);
 
             try
             {
@@ -194,7 +194,7 @@ namespace ImovelJaWeb.Controllers
             aluguel.IdPessoaInquilino = idInquilino;
 
             if (model.Contrato != null && model.Contrato.Length > 0)
-                aluguel.ArquivoContrato = LerArquivo(model.Contrato);
+                aluguel.ArquivoContrato = Methods.LerArquivo(model.Contrato);
 
             try
             {
@@ -293,13 +293,6 @@ namespace ImovelJaWeb.Controllers
             var chaves = ModelState.Keys.Where(chave => chave.StartsWith("Inquilino")).ToList();
             foreach (var chave in chaves)
                 ModelState.Remove(chave);
-        }
-
-        private static byte[] LerArquivo(IFormFile arquivo)
-        {
-            using var memoria = new MemoryStream();
-            arquivo.CopyTo(memoria);
-            return memoria.ToArray();
         }
 
         private AluguelViewModel MontarModelo(Aluguel aluguel)
