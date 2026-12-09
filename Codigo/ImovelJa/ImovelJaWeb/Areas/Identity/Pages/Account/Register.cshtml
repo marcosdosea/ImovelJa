@@ -40,8 +40,10 @@
         <span asp-validation-for="Input.Cnpj" class="text-danger"></span>
     </div>
     <div class="campo">
-        <label asp-for="Input.Nome" class="form-label"></label>
-        <input asp-for="Input.Nome" class="form-control" autocomplete="name" aria-required="true" placeholder="Seu nome completo" />
+        <label asp-for="Input.Nome" class="form-label" data-tipo-pessoa="F">Nome completo</label>
+        <label asp-for="Input.Nome" class="form-label" data-tipo-pessoa="J">Nome da empresa</label>
+        <input asp-for="Input.Nome" class="form-control" autocomplete="name" aria-required="true"
+               placeholder="Seu nome completo" data-placeholder-f="Seu nome completo" data-placeholder-j="Nome da empresa" />
         <span asp-validation-for="Input.Nome" class="text-danger"></span>
     </div>
     <div class="campo" data-tipo-pessoa="F">

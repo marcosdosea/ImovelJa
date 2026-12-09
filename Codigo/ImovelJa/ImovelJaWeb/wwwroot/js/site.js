@@ -257,8 +257,9 @@
     document.querySelectorAll("input.campo-cnpj").forEach(ligarCampoCnpj);
 
     /* Criar conta (Tela_003): mostra só os campos do tipo de pessoa escolhido,
-       CPF e data de nascimento para pessoa física e CNPJ para jurídica. Sem
-       JavaScript, todos aparecem e o servidor valida só os do tipo escolhido. */
+       CPF e data de nascimento para pessoa física e CNPJ para jurídica, e
+       troca "Nome completo" por "Nome da empresa". Sem JavaScript, todos
+       aparecem e o servidor valida só os do tipo escolhido. */
     function ligarTipoPessoa(formulario) {
         var opcoes = formulario.querySelectorAll("input[name='Input.Tipo']");
 
@@ -267,6 +268,11 @@
             formulario.querySelectorAll("[data-tipo-pessoa]").forEach(function(campo) {
                 campo.hidden = escolhida !== null && campo.dataset.tipoPessoa !== escolhida.value;
             });
+            if (escolhida !== null) {
+                formulario.querySelectorAll("[data-placeholder-f]").forEach(function(campo) {
+                    campo.placeholder = escolhida.value === "J" ? campo.dataset.placeholderJ : campo.dataset.placeholderF;
+                });
+            }
         }
 
         opcoes.forEach(function(opcao) {
