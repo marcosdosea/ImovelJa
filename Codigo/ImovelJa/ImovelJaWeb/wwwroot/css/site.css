@@ -2744,6 +2744,53 @@ h1 {
     font-weight: 600;
 }
 
+.conta .campo[hidden] {
+    display: none;
+}
+
+/* Nas páginas de conta, todos os campos ocupam a largura do cartão, como no protótipo */
+.conta .form-control {
+    max-width: none;
+}
+
+.conta__opcional {
+    color: var(--cor-texto-suave);
+    font-weight: 400;
+}
+
+/* Escolha entre pessoa física e jurídica no cadastro (Tela_003) */
+.tipo-pessoa {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.tipo-pessoa__opcao {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--cor-borda);
+    border-radius: 8px;
+    color: var(--cor-texto-suave);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .tipo-pessoa__opcao:has(input:checked) {
+        border-color: var(--cor-primaria);
+        background-color: var(--cor-primaria-clara);
+        color: var(--cor-primaria);
+    }
+
+    .tipo-pessoa__opcao input {
+        accent-color: var(--cor-primaria);
+    }
+
 .conta .form-control {
     min-height: 3rem;
     border-radius: 8px;
