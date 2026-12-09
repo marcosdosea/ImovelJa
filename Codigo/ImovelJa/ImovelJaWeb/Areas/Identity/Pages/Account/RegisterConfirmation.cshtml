@@ -9,12 +9,5 @@
 
 <header class="conta__cabecalho">
     <h1>Confirme seu e-mail</h1>
-    @if (Model.DisplayConfirmAccountLink)
-    {
-        <p>O envio de e-mail ainda não está configurado. Para ativar a conta, <a id="confirm-link" href="@Model.EmailConfirmationUrl">clique aqui</a>.</p>
-    }
-    else
-    {
-        <p>Enviamos um link de confirmação para o seu e-mail. Abra a mensagem para ativar sua conta.</p>
-    }
+    <p>Enviamos um link de confirmação para o seu e-mail. Abra a mensagem para ativar sua conta.</p>
 </header>
