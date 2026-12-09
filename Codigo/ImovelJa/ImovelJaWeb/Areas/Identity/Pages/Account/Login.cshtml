@@ -32,6 +32,7 @@
         <a id="forgot-password" asp-page="./ForgotPassword">Esqueceu a senha?</a>
     </div>
     <p class="conta__alternativa">Não tem conta? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Cadastre-se grátis</a></p>
+    <p class="conta__alternativa"><a asp-page="./ResendEmailConfirmation">Não recebeu o e-mail de confirmação?</a></p>
     <button id="login-submit" type="submit" class="btn btn-primary conta__enviar">Acessar</button>
 </form>
 
