@@ -204,8 +204,10 @@ public class ImovelFotoControllerTests
             .Setup(service => service.GetImoveisComMiniatura(It.IsAny<IEnumerable<uint>>()))
             .Returns(new[] { 1u });
 
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(1u);
+
         // Act
-        var resultado = controller.Index(1);
+        var resultado = controller.Index();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -330,7 +332,7 @@ public class ImovelFotoControllerTests
         var inteira = Png();
         imovelServiceMock
             .Setup(service => service.GetFoto(9))
-            .Returns(new FotoImovel { Id = 9, Arquivo = inteira, ArquivoMiniatura = null });
+            .Returns(new FotoImovel { Id = 9, IdImovel = 1, Arquivo = inteira, ArquivoMiniatura = null });
 
         // Act
         var resultado = controller.Foto(9, true);
