@@ -59,6 +59,12 @@ namespace ImovelJaWeb
                 .AddErrorDescriber<IdentityErrosPortugues>()
                 .AddEntityFrameworkStores<IdentityContext>();
 
+            // As páginas de gerenciamento de conta do Identity ficam desativadas: os dados da pessoa
+            // são mantidos pelo sistema, e a senha é trocada pela recuperação de senha
+            builder.Services.AddRazorPages(options =>
+                options.Conventions.AddAreaFolderRouteModelConvention("Identity", "/Account/Manage",
+                    pagina => pagina.Selectors.Clear()));
+
             //Configure tokens life
             builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
                 //sets a 2 hour lifetime of the generated token to reset password/email/phone number

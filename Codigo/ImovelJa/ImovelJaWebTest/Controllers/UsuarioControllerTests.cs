@@ -360,6 +360,41 @@ public class UsuarioControllerTests
             && resultado.ErrorMessage == "CNPJ inválido"));
     }
 
+    [TestMethod]
+    [DataRow("12ABC34501DE35")]
+    [DataRow("12.ABC.345/01DE-35")]
+    [DataRow("12.abc.345/01de-35")]
+    public void PessoaViewModel_QuandoCnpjAlfanumericoValido_DeveSerValido(string cnpj)
+    {
+        // Arrange
+        var modelo = new PessoaViewModel { Id = 2, Tipo = "J", Nome = "Imobiliária Central", Cnpj = cnpj, Status = "A" };
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.IsFalse(resultados.Any(resultado =>
+            resultado.MemberNames.Contains(nameof(PessoaViewModel.Cnpj))));
+    }
+
+    [TestMethod]
+    [DataRow("12.ABC.345/01DE-36")] // dígito verificador errado
+    [DataRow("12.ABC.345/01DE-AB")] // letras nos dígitos verificadores
+    [DataRow("12ABC34501DE3")]      // faltando um caractere
+    public void PessoaViewModel_QuandoCnpjAlfanumericoInvalido_DeveSerInvalido(string cnpj)
+    {
+        // Arrange
+        var modelo = new PessoaViewModel { Id = 2, Tipo = "J", Nome = "Imobiliária Central", Cnpj = cnpj, Status = "A" };
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.IsTrue(resultados.Any(resultado =>
+            resultado.MemberNames.Contains(nameof(PessoaViewModel.Cnpj))
+            && resultado.ErrorMessage == "CNPJ inválido"));
+    }
+
     private static List<ValidationResult> Validar(PessoaViewModel modelo)
     {
         var contexto = new ValidationContext(modelo);
