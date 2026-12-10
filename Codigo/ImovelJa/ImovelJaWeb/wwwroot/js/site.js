@@ -282,13 +282,31 @@
         }
     };
 
+    function contarCaracteres(texto) {
+        return texto.replace(/[^A-Za-z0-9]/g, "").length;
+    }
+
+    /* Depois de reformatar, devolve o cursor para logo após o mesmo caractere
+       digitado, para a pessoa poder corrigir um número no meio do campo */
+    function ligarMascara(campo, formatar) {
+        campo.value = formatar(campo.value);
+        campo.addEventListener("input", function() {
+            var antes = contarCaracteres(formatar(campo.value.slice(0, campo.selectionStart)));
+            campo.value = formatar(campo.value);
+
+            var posicao = 0;
+            for (var contados = 0; posicao < campo.value.length && contados < antes; posicao++) {
+                if (contarCaracteres(campo.value.charAt(posicao)) === 1) {
+                    contados++;
+                }
+            }
+            campo.setSelectionRange(posicao, posicao);
+        });
+    }
+
     Object.keys(mascaras).forEach(function(classe) {
         document.querySelectorAll("input." + classe + ":not([readonly])").forEach(function(campo) {
-            var formatar = mascaras[classe];
-            campo.value = formatar(campo.value);
-            campo.addEventListener("input", function() {
-                campo.value = formatar(campo.value);
-            });
+            ligarMascara(campo, mascaras[classe]);
         });
     });
 
