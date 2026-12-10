@@ -1,0 +1,38 @@
+﻿@model ImovelJaWeb.Models.ImovelViewModel
+
+@* Card de anúncio usado na busca (Tela_004) e na tela inicial (Tela_001) *@
+@{
+    var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var comMiniatura = ViewData["ImoveisComMiniatura"] as IEnumerable<uint>;
+    var aluguel = Model.Finalidade == "A";
+    var caracteristicas = new List<string>();
+    if (Model.QuantidadeQuartos.HasValue)
+    {
+        caracteristicas.Add(Model.QuantidadeQuartos == 1 ? "1 quarto" : $"{Model.QuantidadeQuartos} quartos");
+    }
+    if (Model.AreaTotal.HasValue)
+    {
+        caracteristicas.Add($"{Model.AreaTotal.Value.ToString("0.##", ptBR)} m²");
+    }
+}
+
+<li class="card-imovel">
+    <div class="card-imovel__foto" aria-hidden="true">
+        @if (comMiniatura != null && comMiniatura.Contains(Model.Id))
+        {
+            <img src="@Url.Action("Miniatura", "Imovel", new { id = Model.Id })" alt="">
+        }
+        else
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="m21 15-5-4-8 8" /></svg>
+        }
+    </div>
+    <div class="card-imovel__corpo">
+        <span class="selo selo--pequeno">@(aluguel ? "Aluguel" : "Venda")</span>
+        <h2 class="card-imovel__nome">@Model.Nome</h2>
+        <p class="card-imovel__local">@Model.Bairro, @Model.Cidade/@Model.Estado</p>
+        <p class="card-imovel__dados">@string.Join(" · ", caracteristicas)</p>
+        <p class="preco card-imovel__preco">@Model.Valor.ToString("C0", ptBR)@(aluguel ? "/mês" : "")</p>
+        <a class="btn btn-primary" asp-controller="Imovel" asp-action="Details" asp-route-id="@Model.Id">Ver detalhes</a>
+    </div>
+</li>
