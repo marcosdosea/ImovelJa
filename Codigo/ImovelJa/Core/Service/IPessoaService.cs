@@ -7,6 +7,7 @@ namespace Core.Service
     public interface IPessoaService
     {
         uint Create(Pessoa pessoa);
+        void VerificarCadastro(Pessoa pessoa);
         void Edit(Pessoa pessoa);
         Pessoa? Get(uint id);
         IEnumerable<Pessoa> GetAll();

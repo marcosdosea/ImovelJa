@@ -25,21 +25,7 @@ namespace Service
         /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes ou e-mail, CPF ou CNPJ já cadastrado</exception>
         public uint Create(Pessoa pessoa)
         {
-            if (string.IsNullOrWhiteSpace(pessoa.Email))
-                throw new ServiceException("Informe o e-mail.");
-
-            string? documento = pessoa.Tipo == "F" ? pessoa.Cpf : pessoa.Cnpj;
-            var cadastrada = string.IsNullOrWhiteSpace(documento) ? null : context.Pessoas.AsNoTracking()
-                .FirstOrDefault(p => p.Cpf == documento || p.Cnpj == documento);
-
-            if (cadastrada != null)
-            {
-                if (cadastrada.Email != null)
-                    throw new ServiceException(pessoa.Tipo == "F" ? "CPF já cadastrado." : "CNPJ já cadastrado.");
-                pessoa.Id = cadastrada.Id;
-            }
-
-            VerificarDados(pessoa);
+            var cadastrada = ConferirCadastro(pessoa);
             pessoa.Status = cadastrada?.Status ?? "A";
             pessoa.DataCadastro = DateTime.Now;
 
@@ -138,6 +124,41 @@ namespace Service
 
             pessoa.Status = ativo ? "A" : "B";
             context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Confere, sem gravar, se a pessoa pode criar a conta com esses dados. Usado antes de criar o login no Identity.
+        /// Ajusta o objeto recebido como o Create faria: recebe o Id da pessoa sem conta com o mesmo documento (RN04)
+        /// e fica sem o CPF ou o CNPJ do outro tipo de pessoa, para poder ser passado em seguida ao Create
+        /// </summary>
+        /// <param name="pessoa">dados da pessoa</param>
+        /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes ou e-mail, CPF ou CNPJ já cadastrado</exception>
+        public void VerificarCadastro(Pessoa pessoa)
+        {
+            ConferirCadastro(pessoa);
+        }
+
+        /// <summary>
+        /// Aplica as regras do cadastro de conta e devolve a pessoa sem conta com o mesmo documento, se houver (RN04)
+        /// </summary>
+        private Pessoa? ConferirCadastro(Pessoa pessoa)
+        {
+            if (string.IsNullOrWhiteSpace(pessoa.Email))
+                throw new ServiceException("Informe o e-mail.");
+
+            string? documento = pessoa.Tipo == "F" ? pessoa.Cpf : pessoa.Cnpj;
+            var cadastrada = string.IsNullOrWhiteSpace(documento) ? null : context.Pessoas.AsNoTracking()
+                .FirstOrDefault(p => p.Cpf == documento || p.Cnpj == documento);
+
+            if (cadastrada != null)
+            {
+                if (cadastrada.Email != null)
+                    throw new ServiceException(pessoa.Tipo == "F" ? "CPF já cadastrado." : "CNPJ já cadastrado.");
+                pessoa.Id = cadastrada.Id;
+            }
+
+            VerificarDados(pessoa);
+            return cadastrada;
         }
 
         /// <summary>

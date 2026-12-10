@@ -289,6 +289,66 @@ public class PessoaServiceTests
     }
 
     [TestMethod]
+    public void VerificarCadastro_QuandoDadosValidos_NaoDeveGravarAPessoa()
+    {
+        // Arrange
+        var nova = new Pessoa
+        {
+            Tipo = "F",
+            Nome = "Ana Souza",
+            Email = "ana.souza@gmail.com",
+            Cpf = "11144477735",
+            DataNascimento = new DateTime(1995, 6, 10)
+        };
+
+        // Act
+        servicoPessoa.VerificarCadastro(nova);
+
+        // Assert
+        Assert.HasCount(6, servicoPessoa.GetAll().ToList());
+    }
+
+    [TestMethod]
+    public void VerificarCadastro_QuandoCpfJaTemConta_DeveLancarServiceException()
+    {
+        // Arrange: o CPF é o da Maria, que já tem conta
+        var nova = new Pessoa
+        {
+            Tipo = "F",
+            Nome = "Outra Pessoa",
+            Email = "outra.pessoa@gmail.com",
+            Cpf = "52998224725",
+            DataNascimento = new DateTime(1990, 1, 1)
+        };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoPessoa.VerificarCadastro(nova));
+
+        // Assert
+        Assert.AreEqual("CPF já cadastrado.", excecao.Message);
+    }
+
+    [TestMethod]
+    public void VerificarCadastro_QuandoEmailJaCadastrado_DeveLancarServiceException()
+    {
+        // Arrange
+        var nova = new Pessoa
+        {
+            Tipo = "F",
+            Nome = "Outra Maria",
+            Email = "maria.santos@gmail.com",
+            Cpf = "11144477735",
+            DataNascimento = new DateTime(1990, 1, 1)
+        };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoPessoa.VerificarCadastro(nova));
+
+        // Assert
+        Assert.AreEqual("E-mail já cadastrado.", excecao.Message);
+    }
+
+    [TestMethod]
     public void Create_QuandoCompletaPessoaSemConta_DevePreencherDataCadastro()
     {
         // Arrange

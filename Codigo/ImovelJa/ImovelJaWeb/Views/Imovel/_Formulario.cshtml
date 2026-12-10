@@ -150,7 +150,7 @@
 
             <div class="campo">
                 <label class="form-label" asp-for="Cep"></label>
-                <input asp-for="Cep" class="form-control campo-cep" inputmode="numeric" placeholder="00000000" />
+                <input asp-for="Cep" class="form-control campo-cep" inputmode="numeric" placeholder="00000-000" maxlength="9" />
                 <span asp-validation-for="Cep" class="text-danger"></span>
             </div>
 

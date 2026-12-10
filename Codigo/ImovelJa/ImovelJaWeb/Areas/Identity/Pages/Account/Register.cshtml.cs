@@ -193,6 +193,18 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
             if (ModelState.IsValid)
             {
+                // Confere os dados da pessoa antes de criar o login, para não criar usuário sem pessoa
+                var pessoa = Input.ParaPessoa();
+                try
+                {
+                    _pessoaService.VerificarCadastro(pessoa);
+                }
+                catch (ServiceException excecao)
+                {
+                    ModelState.AddModelError(string.Empty, excecao.Message);
+                    return Page();
+                }
+
                 var user = CreateUser();
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
@@ -201,16 +213,19 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
 
                 if (result.Succeeded)
                 {
-                    // A pessoa do sistema é criada logo depois do login; se falhar, o login é desfeito
+                    // Se a pessoa não for gravada por qualquer erro, o login é desfeito
                     // para não sobrar usuário sem pessoa
                     try
                     {
-                        _pessoaService.Create(Input.ParaPessoa());
+                        _pessoaService.Create(pessoa);
                     }
-                    catch (ServiceException excecao)
+                    catch (Exception excecao)
                     {
+                        _logger.LogError(excecao, "Erro ao gravar a pessoa do cadastro.");
                         await _userManager.DeleteAsync(user);
-                        ModelState.AddModelError(string.Empty, excecao.Message);
+                        ModelState.AddModelError(string.Empty, excecao is ServiceException
+                            ? excecao.Message
+                            : "Não foi possível criar a conta. Tente novamente.");
                         return Page();
                     }
 

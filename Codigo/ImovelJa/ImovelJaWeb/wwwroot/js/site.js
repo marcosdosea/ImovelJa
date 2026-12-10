@@ -237,24 +237,78 @@
 
     document.querySelectorAll("[data-valor-faltante]").forEach(ligarValorFaltante);
 
-    /* CNPJ alfanumérico: a Receita usa só letras maiúsculas, então o campo
-       com a classe campo-cnpj passa as letras para maiúsculas enquanto a
-       pessoa digita, sem mover o cursor. O servidor também converte, para o
-       que chegar por outro caminho, como a Web API. */
-    function ligarCampoCnpj(campo) {
-        campo.addEventListener("input", function() {
-            var maiusculo = campo.value.toUpperCase();
-            if (maiusculo === campo.value) {
-                return;
+    /* Máscaras de CPF, CNPJ, telefone e CEP. No modelo, "0" é um dígito e
+       "X" é uma letra ou dígito; os outros caracteres são inseridos pela
+       máscara. O servidor guarda só os números (no CNPJ, letras e números). */
+    function aplicarModelo(valor, modelo) {
+        var resultado = "";
+        var posicao = 0;
+        for (var i = 0; i < modelo.length && posicao < valor.length; i++) {
+            var marca = modelo.charAt(i);
+            resultado += marca === "0" || marca === "X" ? valor.charAt(posicao++) : marca;
+        }
+        return resultado;
+    }
+
+    function somenteDigitos(texto, limite) {
+        return texto.replace(/\D/g, "").slice(0, limite);
+    }
+
+    /* CNPJ alfanumérico: letras maiúsculas e números nas 12 primeiras
+       posições e só números nos 2 dígitos verificadores */
+    function caracteresCnpj(texto) {
+        var resultado = "";
+        texto.toUpperCase().replace(/[^A-Z0-9]/g, "").split("").forEach(function(caractere) {
+            if (resultado.length < 12 || (resultado.length < 14 && /\d/.test(caractere))) {
+                resultado += caractere;
             }
-            var inicio = campo.selectionStart;
-            var fim = campo.selectionEnd;
-            campo.value = maiusculo;
-            campo.setSelectionRange(inicio, fim);
+        });
+        return resultado;
+    }
+
+    var mascaras = {
+        "campo-cpf": function(texto) {
+            return aplicarModelo(somenteDigitos(texto, 11), "000.000.000-00");
+        },
+        "campo-cnpj": function(texto) {
+            return aplicarModelo(caracteresCnpj(texto), "XX.XXX.XXX/XXXX-00");
+        },
+        "campo-telefone": function(texto) {
+            var numeros = somenteDigitos(texto, 11);
+            return aplicarModelo(numeros, numeros.length > 10 ? "(00) 00000-0000" : "(00) 0000-0000");
+        },
+        "campo-cep": function(texto) {
+            return aplicarModelo(somenteDigitos(texto, 8), "00000-000");
+        }
+    };
+
+    function contarCaracteres(texto) {
+        return texto.replace(/[^A-Za-z0-9]/g, "").length;
+    }
+
+    /* Depois de reformatar, devolve o cursor para logo após o mesmo caractere
+       digitado, para a pessoa poder corrigir um número no meio do campo */
+    function ligarMascara(campo, formatar) {
+        campo.value = formatar(campo.value);
+        campo.addEventListener("input", function() {
+            var antes = contarCaracteres(formatar(campo.value.slice(0, campo.selectionStart)));
+            campo.value = formatar(campo.value);
+
+            var posicao = 0;
+            for (var contados = 0; posicao < campo.value.length && contados < antes; posicao++) {
+                if (contarCaracteres(campo.value.charAt(posicao)) === 1) {
+                    contados++;
+                }
+            }
+            campo.setSelectionRange(posicao, posicao);
         });
     }
 
-    document.querySelectorAll("input.campo-cnpj").forEach(ligarCampoCnpj);
+    Object.keys(mascaras).forEach(function(classe) {
+        document.querySelectorAll("input." + classe + ":not([readonly])").forEach(function(campo) {
+            ligarMascara(campo, mascaras[classe]);
+        });
+    });
 
     /* Criar conta (Tela_003): mostra só os campos do tipo de pessoa escolhido,
        CPF e data de nascimento para pessoa física e CNPJ para jurídica, e

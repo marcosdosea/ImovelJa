@@ -23,14 +23,14 @@ namespace ImovelJaWeb.Models
         [StringLength(150, ErrorMessage = "O campo {0} deve ter no máximo {1} caracteres")]
         public string Nome { get; set; } = null!;
 
-        [RegularExpression("^[0-9]{10,11}$", ErrorMessage = "O campo {0} deve ter 10 ou 11 dígitos, somente números")]
+        [RegularExpression(@"^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$", ErrorMessage = "Informe o telefone com DDD, por exemplo (79) 99999-9999.")]
         public string? Telefone { get; set; }
 
         [Display(Name = "Foto de perfil")]
         public byte[]? FotoPerfil { get; set; }
 
         [Display(Name = "CPF")]
-        [RegularExpression("^[0-9]{11}$", ErrorMessage = "O campo {0} deve ter 11 dígitos, somente números")]
+        [RegularExpression(@"^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$", ErrorMessage = "O campo {0} deve ter 11 dígitos")]
         [CPF(ErrorMessage = "CPF inválido")]
         public string? Cpf { get; set; }
 
