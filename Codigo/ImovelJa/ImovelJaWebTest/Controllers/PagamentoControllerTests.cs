@@ -1,5 +1,6 @@
 using Core;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ public class PagamentoControllerTests
     private Mock<IPagamentoService> pagamentoServiceMock = null!;
     private Mock<IAluguelService> aluguelServiceMock = null!;
     private Mock<IImovelService> imovelServiceMock = null!;
+    private Mock<IPessoaLogada> pessoaLogadaMock = null!;
     private PagamentoController controller = null!;
 
     [TestInitialize]
@@ -24,6 +26,7 @@ public class PagamentoControllerTests
         pagamentoServiceMock = new Mock<IPagamentoService>();
         aluguelServiceMock = new Mock<IAluguelService>();
         imovelServiceMock = new Mock<IImovelService>();
+        pessoaLogadaMock = new Mock<IPessoaLogada>();
 
         pagamentoServiceMock
             .Setup(service => service.Get(1))
@@ -41,14 +44,17 @@ public class PagamentoControllerTests
             .Setup(service => service.GetDoProprietario(4, IdProprietario))
             .Returns(ObterAluguel());
 
-        controller = new PagamentoController(pagamentoServiceMock.Object, aluguelServiceMock.Object, imovelServiceMock.Object);
+        controller = new PagamentoController(pagamentoServiceMock.Object, aluguelServiceMock.Object, imovelServiceMock.Object, pessoaLogadaMock.Object);
     }
 
     [TestMethod]
     public void Edit_QuandoPagamentoPertenceAoInquilino_DeveAbrirOFormulario()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Edit(1, 2);
+        var resultado = controller.Edit(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -68,6 +74,7 @@ public class PagamentoControllerTests
     public void Edit_QuandoONomeJaTrazACidade_DeveManterONome()
     {
         // Arrange
+        Entrar(2);
         var pagamento = ObterPagamento();
         pagamento.IdAluguelNavigation.IdImovelNavigation!.Nome = "Casa - Itabaiana";
         pagamentoServiceMock
@@ -75,7 +82,7 @@ public class PagamentoControllerTests
             .Returns(pagamento);
 
         // Act
-        var resultado = controller.Edit(1, 2);
+        var resultado = controller.Edit(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -87,8 +94,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoPagamentoNaoExiste_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Edit(999, 2);
+        var resultado = controller.Edit(999);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -97,8 +107,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoPagamentoNaoPertenceAoInquilino_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Edit(1, 9);
+        var resultado = controller.Edit(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -107,8 +120,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoPessoaNaoInformada_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(0);
+
         // Act
-        var resultado = controller.Edit(1, 0);
+        var resultado = controller.Edit(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -118,13 +134,14 @@ public class PagamentoControllerTests
     public void Edit_QuandoServicoLancaExcecao_DeveExibirAMensagem()
     {
         // Arrange
+        Entrar(2);
         const string texto = "Pagamento não encontrado.";
         pagamentoServiceMock
             .Setup(service => service.Get(1))
             .Throws(new ServiceException(texto));
 
         // Act
-        var resultado = controller.Edit(1, 2);
+        var resultado = controller.Edit(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -140,18 +157,19 @@ public class PagamentoControllerTests
     public void Edit_QuandoComprovanteEnviado_DeveGravarOArquivoEVoltarParaOAluguel()
     {
         // Arrange
+        Entrar(2);
         var bytes = new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D };
         var modelo = ObterModelo();
 
         // Act
-        var resultado = controller.Edit(modelo, Arquivo(bytes), 2, true);
+        var resultado = controller.Edit(modelo, Arquivo(bytes), true);
 
         // Assert
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
         Assert.AreEqual(nameof(AluguelController.Details), redirect.ActionName);
         Assert.AreEqual("Aluguel", redirect.ControllerName);
         Assert.AreEqual(4u, Convert.ToUInt32(redirect.RouteValues!["id"]));
-        Assert.AreEqual(2u, Convert.ToUInt32(redirect.RouteValues!["idPessoa"]));
+        Assert.IsFalse(redirect.RouteValues!.ContainsKey("idPessoa"));
 
         pagamentoServiceMock.Verify(
             service => service.Edit(It.Is<Pagamento>(pagamento =>
@@ -167,8 +185,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoNenhumArquivoNovoEEnviado_DeveManterOComprovanteNuloParaOServico()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Edit(ObterModelo(), null, 2, false);
+        var resultado = controller.Edit(ObterModelo(), null, false);
 
         // Assert
         Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
@@ -182,10 +203,11 @@ public class PagamentoControllerTests
     public void Edit_QuandoModelStateInvalido_DeveRetornarOFormularioSemGravar()
     {
         // Arrange
+        Entrar(2);
         controller.ModelState.AddModelError(nameof(PagamentoViewModel.ValorPago), "O campo Valor pago (R$) deve ser maior que zero");
 
         // Act
-        var resultado = controller.Edit(ObterModelo(), null, 2, false);
+        var resultado = controller.Edit(ObterModelo(), null, false);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -200,13 +222,14 @@ public class PagamentoControllerTests
     public void Edit_QuandoServicoRecusaOEnvio_DeveManterOFormularioComAMensagem()
     {
         // Arrange
+        Entrar(2);
         const string texto = "Já existe um pagamento registrado para este mês.";
         pagamentoServiceMock
             .Setup(service => service.Edit(It.IsAny<Pagamento>()))
             .Throws(new ServiceException(texto));
 
         // Act
-        var resultado = controller.Edit(ObterModelo(), null, 2, false);
+        var resultado = controller.Edit(ObterModelo(), null, false);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -223,12 +246,13 @@ public class PagamentoControllerTests
     public void Edit_QuandoFormularioTrocaOAluguelEOMes_DeveManterOsDadosGravados()
     {
         // Arrange
+        Entrar(2);
         var modelo = ObterModelo();
         modelo.IdAluguel = 8;
         modelo.MesReferencia = new DateTime(2027, 3, 1);
 
         // Act
-        var resultado = controller.Edit(modelo, null, 2, false);
+        var resultado = controller.Edit(modelo, null, false);
 
         // Assert
         Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
@@ -242,8 +266,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoEnvioSemPessoaInformada_DeveRetornarNaoEncontradoSemGravar()
     {
+        // Arrange
+        Entrar(0);
+
         // Act
-        var resultado = controller.Edit(ObterModelo(), null, 0, false);
+        var resultado = controller.Edit(ObterModelo(), null, false);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -253,8 +280,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoEnvioNaoPertenceAoInquilino_DeveRetornarNaoEncontradoSemGravar()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Edit(ObterModelo(), null, 9, false);
+        var resultado = controller.Edit(ObterModelo(), null, false);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -264,8 +294,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Comprovante_QuandoArquivoExiste_DeveDevolverParaVisualizacao()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Comprovante(1, 2);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
@@ -278,12 +311,13 @@ public class PagamentoControllerTests
     public void Comprovante_QuandoNaoHaArquivo_DeveRetornarNaoEncontrado()
     {
         // Arrange
+        Entrar(2);
         var pagamento = ObterPagamento();
         pagamento.Comprovante = null;
         pagamentoServiceMock.Setup(service => service.Get(1)).Returns(pagamento);
 
         // Act
-        var resultado = controller.Comprovante(1, 2);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -292,8 +326,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Comprovante_QuandoPagamentoNaoPertenceAoInquilino_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Comprovante(1, 9);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -302,8 +339,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Comprovante_QuandoPessoaNaoInformada_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(0);
+
         // Act
-        var resultado = controller.Comprovante(1, 0);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -313,12 +353,13 @@ public class PagamentoControllerTests
     public void Comprovante_QuandoServicoLancaExcecao_DeveRetornarNaoEncontrado()
     {
         // Arrange
+        Entrar(2);
         pagamentoServiceMock
             .Setup(service => service.Get(1))
             .Throws(new ServiceException("Pagamento não encontrado."));
 
         // Act
-        var resultado = controller.Comprovante(1, 2);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -327,8 +368,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Details_QuandoInquilinoAbre_DeveExibirOPagamentoSemMarcarComoDono()
     {
+        // Arrange
+        Entrar(IdInquilino);
+
         // Act
-        var resultado = controller.Details(1, IdInquilino);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -345,8 +389,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Details_QuandoDonoDoImovelAbre_DeveExibirOPagamentoComoDono()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Details(1, IdProprietario);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -360,8 +407,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Details_QuandoPagamentoNaoExiste_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Details(999, IdProprietario);
+        var resultado = controller.Details(999);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -370,8 +420,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Details_QuandoPessoaNaoEInquilinaNemDona_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Details(1, 9);
+        var resultado = controller.Details(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -382,13 +435,14 @@ public class PagamentoControllerTests
     public void Details_QuandoServicoLancaExcecao_DeveExibirAMensagem()
     {
         // Arrange
+        Entrar(IdProprietario);
         const string mensagem = "Pagamento não encontrado.";
         pagamentoServiceMock
             .Setup(service => service.Get(1))
             .Throws(new ServiceException(mensagem));
 
         // Act
-        var resultado = controller.Details(1, IdProprietario);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -401,8 +455,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Create_QuandoDonoAbreUmMes_DeveRetornarFormularioComOMesEOValorDoAluguel()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Create(4, new DateTime(2027, 1, 15), IdProprietario);
+        var resultado = controller.Create(4, new DateTime(2027, 1, 15));
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -420,8 +477,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Create_QuandoMesNaoInformado_DeveUsarOMesAtual()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Create(4, default, IdProprietario);
+        var resultado = controller.Create(4, default);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -434,25 +494,29 @@ public class PagamentoControllerTests
     public void Create_QuandoMesJaTemPagamento_DeveAbrirAEdicaoDoPagamento()
     {
         // Arrange
+        Entrar(IdProprietario);
         pagamentoServiceMock
             .Setup(service => service.GetByAluguel(4))
             .Returns(new List<Pagamento> { ObterPagamento() });
 
         // Act
-        var resultado = controller.Create(4, new DateTime(2026, 12, 20), IdProprietario);
+        var resultado = controller.Create(4, new DateTime(2026, 12, 20));
 
         // Assert
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
         Assert.AreEqual(nameof(PagamentoController.Edit), redirect.ActionName);
         Assert.AreEqual(1u, Convert.ToUInt32(redirect.RouteValues!["id"]));
-        Assert.AreEqual(IdProprietario, Convert.ToUInt32(redirect.RouteValues!["idPessoa"]));
+        Assert.IsFalse(redirect.RouteValues!.ContainsKey("idPessoa"));
     }
 
     [TestMethod]
     public void Create_QuandoPessoaNaoEDonaDoImovel_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(IdInquilino);
+
         // Act
-        var resultado = controller.Create(4, new DateTime(2027, 1, 1), IdInquilino);
+        var resultado = controller.Create(4, new DateTime(2027, 1, 1));
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -462,17 +526,18 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoDadosValidos_DeveRegistrarEVoltarParaOAluguel()
     {
         // Arrange
+        Entrar(IdProprietario);
         var modelo = ObterModeloNovo();
 
         // Act
-        var resultado = controller.Create(modelo, null, IdProprietario, false);
+        var resultado = controller.Create(modelo, null, false);
 
         // Assert
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
         Assert.AreEqual(nameof(AluguelController.Details), redirect.ActionName);
         Assert.AreEqual("Aluguel", redirect.ControllerName);
         Assert.AreEqual(4u, Convert.ToUInt32(redirect.RouteValues!["id"]));
-        Assert.AreEqual(IdProprietario, Convert.ToUInt32(redirect.RouteValues!["idPessoa"]));
+        Assert.IsFalse(redirect.RouteValues!.ContainsKey("idPessoa"));
 
         pagamentoServiceMock.Verify(
             service => service.Create(It.Is<Pagamento>(pagamento =>
@@ -489,11 +554,12 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoMarcadoComoPago_DeveEnviarASituacaoPaga()
     {
         // Arrange
+        Entrar(IdProprietario);
         var modelo = ObterModeloNovo();
         modelo.ValorPago = 700m;
 
         // Act
-        controller.Create(modelo, null, IdProprietario, true);
+        controller.Create(modelo, null, true);
 
         // Assert
         pagamentoServiceMock.Verify(
@@ -505,10 +571,11 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoEnviaComprovante_DeveGravarOArquivo()
     {
         // Arrange
+        Entrar(IdProprietario);
         var arquivo = Arquivo([0x25, 0x50, 0x44, 0x46, 0x2D]);
 
         // Act
-        controller.Create(ObterModeloNovo(), arquivo, IdProprietario, false);
+        controller.Create(ObterModeloNovo(), arquivo, false);
 
         // Assert
         pagamentoServiceMock.Verify(
@@ -521,10 +588,11 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoModelStateInvalido_DeveRetornarOFormularioSemGravar()
     {
         // Arrange
+        Entrar(IdProprietario);
         controller.ModelState.AddModelError(nameof(PagamentoViewModel.ValorPago), "Valor inválido");
 
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), null, IdProprietario, false);
+        var resultado = controller.Create(ObterModeloNovo(), null, false);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -536,13 +604,14 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoServicoRecusa_DeveManterOFormularioComAMensagem()
     {
         // Arrange
+        Entrar(IdProprietario);
         const string mensagem = "Já existe um pagamento registrado para este mês.";
         pagamentoServiceMock
             .Setup(service => service.Create(It.IsAny<Pagamento>()))
             .Throws(new ServiceException(mensagem));
 
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), null, IdProprietario, false);
+        var resultado = controller.Create(ObterModeloNovo(), null, false);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -555,8 +624,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void CreatePost_QuandoPessoaNaoEDonaDoImovel_DeveRetornarNaoEncontradoSemGravar()
     {
+        // Arrange
+        Entrar(IdInquilino);
+
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), null, IdInquilino, false);
+        var resultado = controller.Create(ObterModeloNovo(), null, false);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -566,8 +638,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Edit_QuandoDonoDoImovelAbre_DeveAbrirOFormulario()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Edit(1, IdProprietario);
+        var resultado = controller.Edit(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -581,16 +656,17 @@ public class PagamentoControllerTests
     public void EditPost_QuandoDonoDoImovelAltera_DeveGravarEVoltarParaOAluguel()
     {
         // Arrange
+        Entrar(IdProprietario);
         var modelo = ObterModelo();
         modelo.ValorPago = 700m;
 
         // Act
-        var resultado = controller.Edit(modelo, null, IdProprietario, true);
+        var resultado = controller.Edit(modelo, null, true);
 
         // Assert
         var redirect = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
         Assert.AreEqual(nameof(AluguelController.Details), redirect.ActionName);
-        Assert.AreEqual(IdProprietario, Convert.ToUInt32(redirect.RouteValues!["idPessoa"]));
+        Assert.IsFalse(redirect.RouteValues!.ContainsKey("idPessoa"));
 
         pagamentoServiceMock.Verify(
             service => service.Edit(It.Is<Pagamento>(pagamento =>
@@ -601,8 +677,11 @@ public class PagamentoControllerTests
     [TestMethod]
     public void Comprovante_QuandoDonoDoImovelPede_DeveDevolverOArquivo()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Comprovante(1, IdProprietario);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
@@ -613,12 +692,13 @@ public class PagamentoControllerTests
     public void Comprovante_QuandoArquivoEJpg_DeveDevolverImageJpeg()
     {
         // Arrange
+        Entrar(IdInquilino);
         var pagamento = ObterPagamento();
         pagamento.Comprovante = [0xFF, 0xD8, 0xFF, 0xE0];
         pagamentoServiceMock.Setup(service => service.Get(1)).Returns(pagamento);
 
         // Act
-        var resultado = controller.Comprovante(1, IdInquilino);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
@@ -629,12 +709,13 @@ public class PagamentoControllerTests
     public void Comprovante_QuandoArquivoEPng_DeveDevolverImagePng()
     {
         // Arrange
+        Entrar(IdInquilino);
         var pagamento = ObterPagamento();
         pagamento.Comprovante = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
         pagamentoServiceMock.Setup(service => service.Get(1)).Returns(pagamento);
 
         // Act
-        var resultado = controller.Comprovante(1, IdInquilino);
+        var resultado = controller.Comprovante(1);
 
         // Assert
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
@@ -645,10 +726,11 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoComprovanteComTipoInvalido_DeveRetornarOFormularioComErroSemGravar()
     {
         // Arrange
+        Entrar(IdProprietario);
         var arquivoInvalido = Arquivo([0x4D, 0x5A, 0x90, 0x00], "executavel.pdf");
 
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), arquivoInvalido, IdProprietario, false);
+        var resultado = controller.Create(ObterModeloNovo(), arquivoInvalido, false);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -661,10 +743,11 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoComprovanteComExtensaoTrocada_DeveRetornarOFormularioComErroSemGravar()
     {
         // Arrange
+        Entrar(IdProprietario);
         var pngComExtensaoPdf = Arquivo([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "comprovante.pdf");
 
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), pngComExtensaoPdf, IdProprietario, false);
+        var resultado = controller.Create(ObterModeloNovo(), pngComExtensaoPdf, false);
 
         // Assert
         Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -676,10 +759,11 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoComprovanteVazio_DeveRetornarOFormularioComErroSemGravar()
     {
         // Arrange
+        Entrar(IdProprietario);
         var arquivoVazio = Arquivo([], "vazio.pdf");
 
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), arquivoVazio, IdProprietario, false);
+        var resultado = controller.Create(ObterModeloNovo(), arquivoVazio, false);
 
         // Assert
         Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -691,10 +775,11 @@ public class PagamentoControllerTests
     public void CreatePost_QuandoComprovanteAcimaDoLimite_DeveRetornarOFormularioComErroSemGravar()
     {
         // Arrange
+        Entrar(IdProprietario);
         var arquivoGrande = Arquivo([0x25, 0x50, 0x44, 0x46, 0x2D], "grande.pdf", 5 * 1024 * 1024 + 1);
 
         // Act
-        var resultado = controller.Create(ObterModeloNovo(), arquivoGrande, IdProprietario, false);
+        var resultado = controller.Create(ObterModeloNovo(), arquivoGrande, false);
 
         // Assert
         Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -706,10 +791,11 @@ public class PagamentoControllerTests
     public void EditPost_QuandoComprovanteInvalido_DeveRetornarOFormularioComErroSemGravar()
     {
         // Arrange
+        Entrar(IdInquilino);
         var arquivoInvalido = Arquivo([0x4D, 0x5A, 0x90, 0x00], "comprovante.pdf");
 
         // Act
-        var resultado = controller.Edit(ObterModelo(), arquivoInvalido, IdInquilino, false);
+        var resultado = controller.Edit(ObterModelo(), arquivoInvalido, false);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -722,10 +808,11 @@ public class PagamentoControllerTests
     public void EditPost_QuandoComprovanteAcimaDoLimite_DeveRetornarOFormularioComErroSemGravar()
     {
         // Arrange
+        Entrar(IdInquilino);
         var arquivoGrande = Arquivo([0x25, 0x50, 0x44, 0x46, 0x2D], "grande.pdf", 5 * 1024 * 1024 + 1);
 
         // Act
-        var resultado = controller.Edit(ObterModelo(), arquivoGrande, IdInquilino, false);
+        var resultado = controller.Edit(ObterModelo(), arquivoGrande, false);
 
         // Assert
         Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -822,5 +909,10 @@ public class PagamentoControllerTests
         arquivo.Setup(item => item.CopyTo(It.IsAny<Stream>()))
             .Callback<Stream>(destino => destino.Write(bytes, 0, bytes.Length));
         return arquivo.Object;
+    }
+
+    private void Entrar(uint idPessoa)
+    {
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(idPessoa);
     }
 }

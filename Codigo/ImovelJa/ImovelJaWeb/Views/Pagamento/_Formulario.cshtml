@@ -7,7 +7,6 @@
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var acao = ViewData["Acao"] as string ?? "Edit";
     var registro = acao == "Create";
-    var idPessoa = ViewData["IdPessoa"] is uint informado ? informado : 0u;
     var pago = Model.Status == "PA";
     var falta = Math.Max(0m, Model.ValorAluguel - (Model.ValorPago ?? 0m));
 }
@@ -26,7 +25,6 @@
         <input type="hidden" name="NomeImovel" value="@Model.NomeImovel" />
         <input type="hidden" name="ValorAluguel" value="@Model.ValorAluguel.ToString(inv)" />
         <input type="hidden" name="PossuiComprovante" value="@(Model.PossuiComprovante ? "true" : "false")" />
-        <input type="hidden" name="idPessoa" value="@idPessoa" />
 
         <div asp-validation-summary="ModelOnly"></div>
 
@@ -38,7 +36,7 @@
                 <small id="comprovante-dica">PDF, JPG ou PNG (até 5 MB)</small>
                 @if (Model.PossuiComprovante && Model.Id != 0)
                 {
-                    <a asp-action="Comprovante" asp-route-id="@Model.Id" asp-route-idPessoa="@idPessoa" target="_blank" rel="noopener">Ver comprovante enviado</a>
+                    <a asp-action="Comprovante" asp-route-id="@Model.Id" target="_blank" rel="noopener">Ver comprovante enviado</a>
                 }
             </div>
             @Html.ValidationMessage("comprovante")
@@ -69,7 +67,7 @@
         </div>
 
         <div class="formulario-pagamento__acoes">
-            <a class="btn btn-outline-primary" asp-controller="Aluguel" asp-action="Details" asp-route-id="@Model.IdAluguel" asp-route-idPessoa="@idPessoa">Voltar</a>
+            <a class="btn btn-outline-primary" asp-controller="Aluguel" asp-action="Details" asp-route-id="@Model.IdAluguel">Voltar</a>
             <button type="submit" class="btn btn-primary">@(registro ? "Registrar pagamento" : "Salvar alterações")</button>
         </div>
     </form>

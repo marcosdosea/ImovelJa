@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Core;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -22,17 +23,20 @@ namespace ImovelJaWeb.Controllers
         private readonly IPagamentoService pagamentoService;
         private readonly IAluguelService aluguelService;
         private readonly IImovelService imovelService;
+        private readonly IPessoaLogada pessoaLogada;
 
-        public PagamentoController(IPagamentoService pagamentoService, IAluguelService aluguelService, IImovelService imovelService)
+        public PagamentoController(IPagamentoService pagamentoService, IAluguelService aluguelService, IImovelService imovelService, IPessoaLogada pessoaLogada)
         {
             this.pagamentoService = pagamentoService;
             this.aluguelService = aluguelService;
             this.imovelService = imovelService;
+            this.pessoaLogada = pessoaLogada;
         }
 
-        // GET: Pagamento/Details/5?idPessoa=2
-        public ActionResult Details(uint id, uint idPessoa)
+        // GET: Pagamento/Details/5
+        public ActionResult Details(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
             try
@@ -51,9 +55,10 @@ namespace ImovelJaWeb.Controllers
             }
         }
 
-        // GET: Pagamento/Create?idAluguel=4&mes=2026-12-01&idPessoa=3
-        public ActionResult Create(uint idAluguel, DateTime mes, uint idPessoa)
+        // GET: Pagamento/Create?idAluguel=4&mes=2026-12-01
+        public ActionResult Create(uint idAluguel, DateTime mes)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
             var aluguel = aluguelService.GetDoProprietario(idAluguel, idPessoa);
@@ -67,7 +72,7 @@ namespace ImovelJaWeb.Controllers
                 .FirstOrDefault(pagamento => pagamento.MesReferencia.Year == mesReferencia.Year
                                           && pagamento.MesReferencia.Month == mesReferencia.Month);
             if (registrado != null)
-                return RedirectToAction(nameof(Edit), new { id = registrado.Id, idPessoa });
+                return RedirectToAction(nameof(Edit), new { id = registrado.Id });
 
             return View(new PagamentoViewModel
             {
@@ -81,8 +86,9 @@ namespace ImovelJaWeb.Controllers
         // POST: Pagamento/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Create(PagamentoViewModel pagamentoViewModel, IFormFile? comprovante, uint idPessoa, bool pago)
+        public ActionResult Create(PagamentoViewModel pagamentoViewModel, IFormFile? comprovante, bool pago)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
             pagamentoViewModel.Id = 0;
@@ -109,12 +115,13 @@ namespace ImovelJaWeb.Controllers
                 return View(pagamentoViewModel);
             }
 
-            return RedirectToAction(nameof(AluguelController.Details), "Aluguel", new { id = pagamentoViewModel.IdAluguel, idPessoa });
+            return RedirectToAction(nameof(AluguelController.Details), "Aluguel", new { id = pagamentoViewModel.IdAluguel });
         }
 
-        // GET: Pagamento/Edit/5?idPessoa=2
-        public ActionResult Edit(uint id, uint idPessoa)
+        // GET: Pagamento/Edit/5
+        public ActionResult Edit(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
             try
@@ -135,8 +142,9 @@ namespace ImovelJaWeb.Controllers
         // POST: Pagamento/Edit
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Edit(PagamentoViewModel pagamentoViewModel, IFormFile? comprovante, uint idPessoa, bool pago)
+        public ActionResult Edit(PagamentoViewModel pagamentoViewModel, IFormFile? comprovante, bool pago)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData[AluguelController.ChaveIdPessoa] = idPessoa;
 
             if (pago)
@@ -169,12 +177,13 @@ namespace ImovelJaWeb.Controllers
                 return View(pagamentoViewModel);
             }
 
-            return RedirectToAction(nameof(AluguelController.Details), "Aluguel", new { id = pagamentoViewModel.IdAluguel, idPessoa });
+            return RedirectToAction(nameof(AluguelController.Details), "Aluguel", new { id = pagamentoViewModel.IdAluguel });
         }
 
-        // GET: Pagamento/Comprovante/5?idPessoa=2
-        public ActionResult Comprovante(uint id, uint idPessoa)
+        // GET: Pagamento/Comprovante/5
+        public ActionResult Comprovante(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             try
             {
                 var pagamento = pagamentoService.Get(id);
@@ -188,6 +197,14 @@ namespace ImovelJaWeb.Controllers
             {
                 return NotFound();
             }
+        }
+
+        /// <summary>
+        /// Id da pessoa logada, guardado na sessão; zero quando não houver pessoa
+        /// </summary>
+        private uint IdPessoaLogada()
+        {
+            return pessoaLogada.GetIdPessoa() ?? 0;
         }
 
         private PagamentoViewModel MontarModelo(Pagamento pagamento)
