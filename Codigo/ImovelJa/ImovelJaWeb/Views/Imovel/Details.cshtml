@@ -152,8 +152,7 @@ else
                     else if (Model.Status == "A" && ViewData["IdAluguel"] is uint idAluguel)
                     {
                         <a class="btn btn-primary w-100 mt-3"
-                           asp-controller="Aluguel" asp-action="Details" asp-route-id="@idAluguel"
-                           asp-route-idPessoa="@Model.IdPessoaProprietario">
+                           asp-controller="Aluguel" asp-action="Details" asp-route-id="@idAluguel">
                             Ver aluguel
                         </a>
                     }

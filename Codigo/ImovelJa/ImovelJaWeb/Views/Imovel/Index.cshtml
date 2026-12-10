@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Gestão de imóveis";
 
-    var idPessoa = ViewData["IdPessoa"] is uint pessoa ? pessoa : 0u;
     var comMiniatura = ViewData["ImoveisComMiniatura"] as IEnumerable<uint>;
     var ptBR = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     var alugueis = ViewBag.Alugueis as List<AluguelViewModel> ?? new List<AluguelViewModel>();
@@ -154,7 +153,7 @@ else
                     </p>
 
                     <div class="anuncio__acao anuncio__acoes">
-                        <a class="btn btn-sm btn-outline-primary" asp-controller="Aluguel" asp-action="Details" asp-route-id="@item.Id" asp-route-idPessoa="@idPessoa">
+                        <a class="btn btn-sm btn-outline-primary" asp-controller="Aluguel" asp-action="Details" asp-route-id="@item.Id">
                             Ver aluguel<span class="visually-hidden"> de @nome</span>
                         </a>
                     </div>

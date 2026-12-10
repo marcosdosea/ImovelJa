@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Core;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -20,6 +21,7 @@ public class AluguelControllerTests
     private Mock<IPagamentoService> pagamentoServiceMock = null!;
     private Mock<IImovelService> imovelServiceMock = null!;
     private Mock<IPessoaService> pessoaServiceMock = null!;
+    private Mock<IPessoaLogada> pessoaLogadaMock = null!;
     private AluguelController controller = null!;
 
     [TestInitialize]
@@ -29,6 +31,10 @@ public class AluguelControllerTests
         pagamentoServiceMock = new Mock<IPagamentoService>();
         imovelServiceMock = new Mock<IImovelService>();
         pessoaServiceMock = new Mock<IPessoaService>();
+        pessoaLogadaMock = new Mock<IPessoaLogada>();
+
+        // Por padrão quem está logado é o dono dos imóveis
+        Entrar(IdProprietario);
 
         imovelServiceMock
             .Setup(service => service.Get(10))
@@ -96,7 +102,8 @@ public class AluguelControllerTests
             aluguelServiceMock.Object,
             pagamentoServiceMock.Object,
             imovelServiceMock.Object,
-            pessoaServiceMock.Object)
+            pessoaServiceMock.Object,
+            pessoaLogadaMock.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
             TempData = new TempDataDictionary(
@@ -108,8 +115,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Details_QuandoAluguelPertenceAoInquilino_DeveExibirImovelInquilinoEHistorico()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Details(1, 2);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -136,8 +146,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Details_QuandoAluguelNaoPertenceAoInquilino_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Details(1, 9);
+        var resultado = controller.Details(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -148,8 +161,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Details_QuandoAluguelNaoExiste_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Details(999, 2);
+        var resultado = controller.Details(999);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -159,13 +175,14 @@ public class AluguelControllerTests
     public void Details_QuandoServicoLancaExcecao_DeveExibirAMensagem()
     {
         // Arrange
+        Entrar(2);
         const string texto = "Aluguel não encontrado.";
         aluguelServiceMock
             .Setup(service => service.GetDoInquilino(1, 2))
             .Throws(new ServiceException(texto));
 
         // Act
-        var resultado = controller.Details(1, 2);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -181,8 +198,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Contrato_QuandoArquivoPertenceAoInquilino_DeveDevolverOPdf()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Contrato(1, 2);
+        var resultado = controller.Contrato(1);
 
         // Assert
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
@@ -194,8 +214,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Contrato_QuandoAluguelNaoPertenceAoInquilino_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Contrato(1, 9);
+        var resultado = controller.Contrato(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -206,12 +229,13 @@ public class AluguelControllerTests
     public void Contrato_QuandoNaoHaArquivo_DeveRetornarNaoEncontrado()
     {
         // Arrange
+        Entrar(2);
         var aluguel = ObterAluguel();
         aluguel.ArquivoContrato = null;
         aluguelServiceMock.Setup(service => service.GetDoInquilino(1, 2)).Returns(aluguel);
 
         // Act
-        var resultado = controller.Contrato(1, 2);
+        var resultado = controller.Contrato(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -221,12 +245,13 @@ public class AluguelControllerTests
     public void Contrato_QuandoServicoLancaExcecao_DeveRetornarNaoEncontrado()
     {
         // Arrange
+        Entrar(2);
         aluguelServiceMock
             .Setup(service => service.GetDoInquilino(1, 2))
             .Throws(new ServiceException("Aluguel não encontrado."));
 
         // Act
-        var resultado = controller.Contrato(1, 2);
+        var resultado = controller.Contrato(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -235,8 +260,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Details_QuandoInquilinoAcessa_NaoDeveMarcarComoDono()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        controller.Details(1, 2);
+        controller.Details(1);
 
         // Assert
         Assert.IsFalse((bool)controller.ViewData["Dono"]!);
@@ -245,8 +273,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Details_QuandoDonoDoImovelAcessa_DeveExibirOAluguelComoDono()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Details(1, IdProprietario);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -267,12 +298,13 @@ public class AluguelControllerTests
     public void Details_QuandoInquilinoDoAluguelNaoEstaCadastrado_DeveExibirSemInquilino()
     {
         // Arrange
+        Entrar(IdProprietario);
         pessoaServiceMock
             .Setup(service => service.Get(IdInquilino))
             .Returns((Pessoa?)null);
 
         // Act
-        var resultado = controller.Details(1, IdProprietario);
+        var resultado = controller.Details(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -284,8 +316,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Details_QuandoPessoaNaoEInquilinaNemDona_DeveRetornarNaoEncontrado()
     {
+        // Arrange
+        Entrar(9);
+
         // Act
-        var resultado = controller.Details(1, 9);
+        var resultado = controller.Details(1);
 
         // Assert
         Assert.IsInstanceOfType<NotFoundResult>(resultado);
@@ -295,8 +330,11 @@ public class AluguelControllerTests
     [TestMethod]
     public void Contrato_QuandoDonoDoImovelPede_DeveDevolverOArquivo()
     {
+        // Arrange
+        Entrar(IdProprietario);
+
         // Act
-        var resultado = controller.Contrato(1, IdProprietario);
+        var resultado = controller.Contrato(1);
 
         // Assert
         var arquivo = Assert.IsInstanceOfType<FileContentResult>(resultado);
@@ -385,7 +423,7 @@ public class AluguelControllerTests
         var resultado = controller.Create(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaDetails(resultado, 99, IdProprietario);
+        VerificarRedirecionamentoParaDetails(resultado, 99);
 
         aluguelServiceMock.Verify(
             service => service.Create(It.Is<Aluguel>(aluguel =>
@@ -647,7 +685,7 @@ public class AluguelControllerTests
         var resultado = controller.Edit(2);
 
         // Assert
-        VerificarRedirecionamentoParaDetails(resultado, 2, IdProprietario);
+        VerificarRedirecionamentoParaDetails(resultado, 2);
         Assert.AreEqual("Não é possível editar um aluguel cancelado.", controller.TempData["Erro"]);
     }
 
@@ -664,7 +702,7 @@ public class AluguelControllerTests
         var resultado = controller.Edit(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaDetails(resultado, 1, IdProprietario);
+        VerificarRedirecionamentoParaDetails(resultado, 1);
 
         aluguelServiceMock.Verify(
             service => service.Edit(It.Is<Aluguel>(aluguel =>
@@ -1092,6 +1130,60 @@ public class AluguelControllerTests
         Assert.AreEqual("O contrato deve ter no máximo 5 MB.", resultados[0].ErrorMessage);
     }
 
+    [TestMethod]
+    public void CreateGet_QuandoImovelEhDeOutraPessoa_DeveRetornarNotFound()
+    {
+        // Arrange: o imóvel 10 é do proprietário 1
+        Entrar(9);
+
+        // Act
+        var resultado = controller.Create(10);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+    }
+
+    [TestMethod]
+    public void CreatePost_QuandoImovelEhDeOutraPessoa_DeveRetornarNotFoundSemCadastrar()
+    {
+        // Arrange
+        Entrar(9);
+
+        // Act
+        var resultado = controller.Create(ObterModelo());
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+        aluguelServiceMock.Verify(service => service.Create(It.IsAny<Aluguel>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Edit_QuandoAluguelEhDeOutroProprietario_DeveRetornarNotFound()
+    {
+        // Arrange
+        Entrar(9);
+
+        // Act
+        var resultado = controller.Edit(1);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+    }
+
+    [TestMethod]
+    public void DeleteConfirmed_QuandoQuemTentaCancelarEhOInquilino_DeveRetornarNotFoundSemCancelar()
+    {
+        // Arrange: só o proprietário cancela o aluguel
+        Entrar(IdInquilino);
+
+        // Act
+        var resultado = controller.DeleteConfirmed(1);
+
+        // Assert
+        Assert.IsInstanceOfType<NotFoundResult>(resultado);
+        aluguelServiceMock.Verify(service => service.Delete(It.IsAny<uint>()), Times.Never);
+    }
+
     private static List<ValidationResult> Validar(AluguelViewModel modelo)
     {
         var contexto = new ValidationContext(modelo);
@@ -1110,7 +1202,7 @@ public class AluguelControllerTests
         return erros[0].ErrorMessage;
     }
 
-    private static void VerificarRedirecionamentoParaDetails(IActionResult resultado, uint id, uint? idPessoa = null)
+    private static void VerificarRedirecionamentoParaDetails(IActionResult resultado, uint id)
     {
         var redirectResult =
             Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
@@ -1119,9 +1211,12 @@ public class AluguelControllerTests
             nameof(AluguelController.Details),
             redirectResult.ActionName);
         Assert.AreEqual(id, Convert.ToUInt32(redirectResult.RouteValues!["id"]));
+        Assert.IsFalse(redirectResult.RouteValues!.ContainsKey("idPessoa"));
+    }
 
-        if (idPessoa != null)
-            Assert.AreEqual(idPessoa, Convert.ToUInt32(redirectResult.RouteValues!["idPessoa"]));
+    private void Entrar(uint idPessoa)
+    {
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(idPessoa);
     }
 
     private static void VerificarRedirecionamentoParaImovel(IActionResult resultado, uint idImovel)

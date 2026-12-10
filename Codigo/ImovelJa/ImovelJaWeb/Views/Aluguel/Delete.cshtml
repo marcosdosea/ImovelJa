@@ -8,15 +8,13 @@
 
     var imovel = Model.Imovel;
     var nomeInquilino = string.IsNullOrWhiteSpace(Model.Inquilino?.Nome) ? "o inquilino" : Model.Inquilino.Nome;
-    var idPessoa = imovel?.IdPessoaProprietario ?? 0u;
-    ViewData["IdPessoa"] = idPessoa;
     var local = imovel == null
         ? string.Empty
         : string.Join(" — ", new[] { imovel.Bairro, imovel.Cidade }.Where(parte => !string.IsNullOrWhiteSpace(parte)));
 }
 
 <div class="titulo-pagina">
-    <a class="voltar" asp-action="Details" asp-route-id="@Model.Id" asp-route-idPessoa="@idPessoa" aria-label="Voltar para o aluguel">
+    <a class="voltar" asp-action="Details" asp-route-id="@Model.Id" aria-label="Voltar para o aluguel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
     </a>
     <div>
@@ -41,7 +39,7 @@
     </p>
 
     <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="acoes-formulario" data-envio-unico>
-        <a class="btn btn-outline-primary" asp-action="Details" asp-route-id="@Model.Id" asp-route-idPessoa="@idPessoa">Voltar</a>
+        <a class="btn btn-outline-primary" asp-action="Details" asp-route-id="@Model.Id">Voltar</a>
         <button type="submit" class="btn btn-reprovar">Cancelar aluguel</button>
     </form>
 </div>
