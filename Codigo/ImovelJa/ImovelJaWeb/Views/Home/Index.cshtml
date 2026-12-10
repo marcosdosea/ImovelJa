@@ -1,5 +1,18 @@
-﻿@{
+﻿@model IEnumerable<ImovelJaWeb.Models.ImovelViewModel>
+
+@* Tela inicial (Tela_001): busca, destaques por tipo, anúncios recentes e convite para anunciar *@
+@{
     ViewData["Title"] = "Início";
+
+    var logado = User.Identity?.IsAuthenticated == true;
+    var tipos = new[]
+    {
+        (Codigo: "A", Nome: "Apartamentos", Imagem: "apartamento"),
+        (Codigo: "C", Nome: "Casas", Imagem: "casa"),
+        (Codigo: "CO", Nome: "Comercial", Imagem: "comercial"),
+        (Codigo: "T", Nome: "Terrenos", Imagem: "terreno"),
+        (Codigo: "S", Nome: "Kitnets/Studios", Imagem: "kitnet")
+    };
 }
 
 <section class="hero">
@@ -12,4 +25,57 @@
                placeholder="Buscar por cidade, bairro ou tipo de imóvel..." aria-label="Buscar imóvel" />
         <button type="submit" class="btn btn-primary">Buscar</button>
     </form>
+</section>
+
+<section class="inicio__secao" aria-labelledby="titulo-destaques">
+    <h2 class="inicio__titulo" id="titulo-destaques">Destaques</h2>
+    <ul class="tipos-destaque">
+        @foreach (var tipo in tipos)
+        {
+            <li>
+                <a class="tipo-destaque" asp-controller="Imovel" asp-action="Search" asp-route-Tipos="@tipo.Codigo">
+                    @* Cada tamanho da foto tem o próprio arquivo; a versão 2x é para telas de alta densidade *@
+                    <img src="/img/tipos/@(tipo.Imagem).jpg" srcset="/img/tipos/@(tipo.Imagem).jpg 1x, /img/tipos/@(tipo.Imagem)-2x.jpg 2x"
+                         width="224" height="140" alt="" loading="lazy" />
+                    <span>@tipo.Nome</span>
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+<section class="inicio__secao" aria-labelledby="titulo-recentes">
+    <div class="inicio__topo">
+        <h2 class="inicio__titulo" id="titulo-recentes">Imóveis recentes</h2>
+        <a asp-controller="Imovel" asp-action="Search">Ver todos <span aria-hidden="true">&rarr;</span></a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <p class="lista-vazia">Nenhum imóvel anunciado no momento.</p>
+    }
+    else
+    {
+        <ul class="busca__lista">
+            @foreach (var item in Model)
+            {
+                <partial name="_CardImovel" model="item" />
+            }
+        </ul>
+    }
+</section>
+
+<section class="convite-anuncio" aria-labelledby="titulo-convite">
+    <div>
+        <h2 id="titulo-convite">Quer anunciar seu imóvel?</h2>
+        <p>Cadastre-se gratuitamente e publique em minutos.</p>
+    </div>
+    @if (logado)
+    {
+        <a class="btn btn-light" asp-controller="Imovel" asp-action="Create">Anunciar imóvel</a>
+    }
+    else
+    {
+        <a class="btn btn-light" asp-area="Identity" asp-page="/Account/Register">Criar conta grátis</a>
+    }
 </section>
