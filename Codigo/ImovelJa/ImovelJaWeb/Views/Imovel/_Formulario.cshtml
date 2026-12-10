@@ -8,7 +8,6 @@
 }
 
 <form asp-action="@acao" method="post" enctype="multipart/form-data" class="painel-formulario" data-etapas data-envio-unico id="form-imovel">
-    <input type="hidden" asp-for="IdPessoaProprietario" />
     @if (edicao)
     {
         <input type="hidden" asp-for="Id" />

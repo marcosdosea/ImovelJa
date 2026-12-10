@@ -93,15 +93,16 @@ namespace ImovelJaWeb.Controllers
         // GET: Imovel
         public ActionResult Index()
         {
-            var idPessoa = pessoaLogada.GetIdPessoa() ?? 0;
+            var idPessoa = IdPessoaLogada();
             ViewData["IdPessoa"] = idPessoa;
             PrepararAlugueisDoInquilino(idPessoa);
             return View(ListarComMiniaturas(idPessoa));
         }
 
-        // GET: Imovel/Create?idPessoa=1
-        public ActionResult Create(uint idPessoa)
+        // GET: Imovel/Create
+        public ActionResult Create()
         {
+            var idPessoa = IdPessoaLogada();
             ViewData["IdPessoa"] = idPessoa;
             return View(new ImovelViewModel { IdPessoaProprietario = idPessoa });
         }
@@ -111,6 +112,8 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Create(ImovelViewModel imovelViewModel, List<IFormFile>? fotos = null, List<IFormFile>? miniaturas = null)
         {
+            // O proprietário é sempre a pessoa logada
+            imovelViewModel.IdPessoaProprietario = IdPessoaLogada();
             ViewData["IdPessoa"] = imovelViewModel.IdPessoaProprietario;
 
             if (!ModelState.IsValid)
@@ -131,12 +134,13 @@ namespace ImovelJaWeb.Controllers
                 return View(imovelViewModel);
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa = imovelViewModel.IdPessoaProprietario });
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Imovel/Edit/5?idPessoa=1
-        public ActionResult Edit(uint id, uint idPessoa)
+        // GET: Imovel/Edit/5
+        public ActionResult Edit(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData["IdPessoa"] = idPessoa;
             var imovel = imovelService.GetDoProprietario(id, idPessoa);
             var imovelViewModel = imovel != null
@@ -157,6 +161,8 @@ namespace ImovelJaWeb.Controllers
             List<IFormFile>? fotos = null,
             List<IFormFile>? miniaturas = null)
         {
+            // O anúncio só é editado se pertencer à pessoa logada
+            imovelViewModel.IdPessoaProprietario = IdPessoaLogada();
             ViewData["IdPessoa"] = imovelViewModel.IdPessoaProprietario;
 
             if (!ModelState.IsValid)
@@ -188,12 +194,13 @@ namespace ImovelJaWeb.Controllers
                 return View(imovelViewModel);
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa = imovelViewModel.IdPessoaProprietario });
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Imovel/Delete/5?idPessoa=1
-        public ActionResult Delete(uint id, uint idPessoa)
+        // GET: Imovel/Delete/5
+        public ActionResult Delete(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData["IdPessoa"] = idPessoa;
             var imovel = imovelService.GetDoProprietario(id, idPessoa);
             var imovelViewModel = imovel != null
@@ -206,8 +213,9 @@ namespace ImovelJaWeb.Controllers
         [HttpPost]
         [ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public ActionResult DeleteConfirmed(uint id, uint idPessoa)
+        public ActionResult DeleteConfirmed(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData["IdPessoa"] = idPessoa;
 
             if (!ModelState.IsValid)
@@ -237,14 +245,15 @@ namespace ImovelJaWeb.Controllers
                 return View(ImovelMapper.ToViewModel(imovel));
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa });
+            return RedirectToAction(nameof(Index));
         }
 
         // POST: Imovel/Pause
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Pause(uint id, bool pausado, uint idPessoa)
+        public ActionResult Pause(uint id, bool pausado)
         {
+            var idPessoa = IdPessoaLogada();
             ViewData["IdPessoa"] = idPessoa;
             PrepararAlugueisDoInquilino(idPessoa);
 
@@ -270,7 +279,7 @@ namespace ImovelJaWeb.Controllers
                 return View(nameof(Index), ListarComMiniaturas(idPessoa));
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa });
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: ImovelController/Details/5
@@ -334,6 +343,14 @@ namespace ImovelJaWeb.Controllers
                 return NotFound();
 
             return File(arquivo, Methods.TipoDoArquivo(arquivo));
+        }
+
+        /// <summary>
+        /// Id da pessoa logada, guardado na sessão; zero quando não houver pessoa, o que não encontra nenhum anúncio
+        /// </summary>
+        private uint IdPessoaLogada()
+        {
+            return pessoaLogada.GetIdPessoa() ?? 0;
         }
 
         private IEnumerable<ImovelViewModel> Listar(uint idPessoa)
