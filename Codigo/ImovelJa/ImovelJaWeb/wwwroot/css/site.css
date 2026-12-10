@@ -1444,6 +1444,110 @@ h1 {
         box-shadow: 0 8px 20px rgba(17, 24, 39, 0.2);
     }
 
+/* Tela inicial (Tela_001): destaques por tipo, anúncios recentes e convite */
+
+.inicio__secao {
+    margin-top: 2rem;
+}
+
+.inicio__topo {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.inicio__titulo {
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+}
+
+.tipos-destaque {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tipo-destaque {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--raio-grande);
+    background-color: var(--cor-superficie);
+    box-shadow: var(--sombra);
+    color: var(--cor-texto);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .tipo-destaque img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 8 / 5;
+        object-fit: cover;
+        background-color: var(--cor-fundo);
+    }
+
+    .tipo-destaque span {
+        display: block;
+        padding: 0.75rem 1rem;
+    }
+
+    .tipo-destaque:hover span,
+    .tipo-destaque:focus-visible span {
+        color: var(--cor-primaria);
+    }
+
+.convite-anuncio {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    padding: 2rem 1.5rem;
+    border-radius: var(--raio-grande);
+    background: linear-gradient(135deg, var(--cor-primaria), var(--cor-primaria-escura));
+    color: #FFFFFF;
+}
+
+    .convite-anuncio h2 {
+        margin-bottom: 0.25rem;
+        color: #FFFFFF;
+        font-size: 1.375rem;
+    }
+
+    .convite-anuncio p {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+@media (min-width: 576px) {
+
+    .tipos-destaque {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 768px) {
+
+    .convite-anuncio {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2rem 2.5rem;
+    }
+}
+
+@media (min-width: 992px) {
+
+    .tipos-destaque {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
 /* Resultados com painel de filtros (Tela_004) */
 
 .busca__layout {
