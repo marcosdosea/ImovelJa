@@ -127,7 +127,9 @@ namespace Service
         }
 
         /// <summary>
-        /// Confere, sem gravar, se a pessoa pode criar a conta com esses dados. Usado antes de criar o login no Identity
+        /// Confere, sem gravar, se a pessoa pode criar a conta com esses dados. Usado antes de criar o login no Identity.
+        /// Ajusta o objeto recebido como o Create faria: recebe o Id da pessoa sem conta com o mesmo documento (RN04)
+        /// e fica sem o CPF ou o CNPJ do outro tipo de pessoa, para poder ser passado em seguida ao Create
         /// </summary>
         /// <param name="pessoa">dados da pessoa</param>
         /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes ou e-mail, CPF ou CNPJ já cadastrado</exception>
