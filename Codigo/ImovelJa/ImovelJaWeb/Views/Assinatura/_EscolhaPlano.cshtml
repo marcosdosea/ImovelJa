@@ -12,7 +12,7 @@
     string Preco(decimal valor) => valor.ToString(valor % 1 == 0 ? "C0" : "C", ptBR);
 }
 
-<a class="voltar" asp-action="Index" asp-route-idPessoa="@Model.IdPessoa" aria-label="Voltar para meu plano">
+<a class="voltar" asp-action="Index" aria-label="Voltar para meu plano">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
 </a>
 
@@ -118,7 +118,6 @@ else
                             {
                                 <input type="hidden" name="Id" value="@Model.Id" />
                             }
-                            <input type="hidden" name="IdPessoa" value="@Model.IdPessoa" />
                             <input type="hidden" name="IdPlano" value="@plano.Id" />
                             <button type="submit" class="btn btn-primary modal-plano__confirmar">
                                 @(gratuito ? "Confirmar troca" : "Ir para pagamento")

@@ -14,7 +14,7 @@
 }
 
 <div class="titulo-pagina">
-    <a class="voltar" asp-controller="Imovel" asp-action="Index" asp-route-idPessoa="@Model.IdPessoa" aria-label="Voltar para a gestão de imóveis">
+    <a class="voltar" asp-controller="Imovel" asp-action="Index" aria-label="Voltar para a gestão de imóveis">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
     </a>
     <div>
@@ -75,7 +75,7 @@
             }
             else
             {
-                <a class="btn btn-primary" asp-action="Create" asp-route-idPessoa="@Model.IdPessoa">Fazer upgrade</a>
+                <a class="btn btn-primary" asp-action="Create">Fazer upgrade</a>
             }
         </div>
     }
@@ -94,8 +94,8 @@
                 <p class="modal-plano__boas-vindas">Bem-vindo ao plano <strong>@planoAtivado</strong>.</p>
                 <p class="modal-plano__nota">Você já pode anunciar seus imóveis e aproveitar todos os benefícios do plano.</p>
                 <div class="modal-plano__botoes">
-                    <a class="btn btn-primary" asp-controller="Imovel" asp-action="Create" asp-route-idPessoa="@Model.IdPessoa">Começar a anunciar</a>
-                    <a class="btn btn-outline-primary" asp-controller="Imovel" asp-action="Index" asp-route-idPessoa="@Model.IdPessoa">Ver meus imóveis</a>
+                    <a class="btn btn-primary" asp-controller="Imovel" asp-action="Create">Começar a anunciar</a>
+                    <a class="btn btn-outline-primary" asp-controller="Imovel" asp-action="Index">Ver meus imóveis</a>
                 </div>
             </div>
         </div>

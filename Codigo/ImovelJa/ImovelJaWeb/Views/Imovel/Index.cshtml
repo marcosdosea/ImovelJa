@@ -18,7 +18,7 @@
         <h1>Gestão de imóveis</h1>
         <p>@(quantidade == 1 ? "1 imóvel" : $"{quantidade} imóveis")</p>
     </div>
-    <a class="btn btn-primary titulo-pagina__acao" asp-action="Create" asp-route-idPessoa="@idPessoa">Novo imóvel</a>
+    <a class="btn btn-primary titulo-pagina__acao" asp-action="Create">Novo imóvel</a>
 </div>
 
 <div asp-validation-summary="ModelOnly"></div>
@@ -96,10 +96,10 @@ else
                     </p>
 
                     <div class="anuncio__acao anuncio__acoes">
-                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@item.Id" asp-route-idPessoa="@idPessoa">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@item.Id">
                             Editar<span class="visually-hidden"> @item.Nome</span>
                         </a>
-                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id" asp-route-idPessoa="@idPessoa">
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id">
                             Excluir<span class="visually-hidden"> @item.Nome</span>
                         </a>
                         @if (item.Status == "D" || item.Status == "P")
@@ -107,7 +107,6 @@ else
                             var pausado = item.Status == "P";
                             <form asp-action="Pause" method="post" class="d-inline" data-envio-unico>
                                 <input type="hidden" name="id" value="@item.Id" />
-                                <input type="hidden" name="idPessoa" value="@idPessoa" />
                                 <button type="submit" name="pausado" value="@(!pausado ? "true" : "false")" class="btn btn-sm @(pausado ? "btn-primary" : "btn-outline-primary")">
                                     @(pausado ? "Retomar" : "Pausar")<span class="visually-hidden"> @item.Nome</span>
                                 </button>

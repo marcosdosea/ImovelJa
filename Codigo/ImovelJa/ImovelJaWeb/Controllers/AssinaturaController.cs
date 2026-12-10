@@ -1,3 +1,4 @@
+using Core;
 using Core.Service;
 using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Mappers;
@@ -24,7 +25,7 @@ namespace ImovelJaWeb.Controllers
         // GET: Assinatura
         public ActionResult Index()
         {
-            var idPessoa = pessoaLogada.GetIdPessoa() ?? 0;
+            var idPessoa = IdPessoaLogada();
             var assinatura = assinaturaService.GetByPessoa(idPessoa);
             var assinaturaViewModel = assinatura != null
                 ? AssinaturaMapper.ToViewModel(assinatura)
@@ -34,11 +35,11 @@ namespace ImovelJaWeb.Controllers
             return View(assinaturaViewModel);
         }
 
-        // GET: Assinatura/Create?idPessoa=5
-        public ActionResult Create(uint idPessoa)
+        // GET: Assinatura/Create
+        public ActionResult Create()
         {
             PrepararPlanosDisponiveis();
-            return View(new AssinaturaViewModel { IdPessoa = idPessoa });
+            return View(new AssinaturaViewModel { IdPessoa = IdPessoaLogada() });
         }
 
         // POST: Assinatura/Create
@@ -46,6 +47,10 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Create(AssinaturaViewModel assinaturaViewModel)
         {
+            // A assinatura é sempre da pessoa logada
+            assinaturaViewModel.IdPessoa = IdPessoaLogada();
+            ModelState.Remove(nameof(AssinaturaViewModel.IdPessoa));
+
             if (!ModelState.IsValid)
             {
                 PrepararPlanosDisponiveis();
@@ -65,13 +70,13 @@ namespace ImovelJaWeb.Controllers
                 return View(assinaturaViewModel);
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa = assinaturaViewModel.IdPessoa });
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Assinatura/Edit/5
         public ActionResult Edit(uint id)
         {
-            var assinatura = assinaturaService.Get(id);
+            var assinatura = AssinaturaDaPessoaLogada(id);
             var assinaturaViewModel = assinatura != null ? AssinaturaMapper.ToViewModel(assinatura) : new AssinaturaViewModel();
 
             PrepararPlanosDisponiveis();
@@ -83,6 +88,15 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit(AssinaturaViewModel assinaturaViewModel)
         {
+            if (AssinaturaDaPessoaLogada(assinaturaViewModel.Id) == null)
+            {
+                PrepararPlanosDisponiveis();
+                return View(new AssinaturaViewModel());
+            }
+
+            assinaturaViewModel.IdPessoa = IdPessoaLogada();
+            ModelState.Remove(nameof(AssinaturaViewModel.IdPessoa));
+
             if (!ModelState.IsValid)
             {
                 PrepararPlanosDisponiveis();
@@ -102,13 +116,13 @@ namespace ImovelJaWeb.Controllers
                 return View(assinaturaViewModel);
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa = assinaturaViewModel.IdPessoa });
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Assinatura/Cancel/5
         public ActionResult Cancel(uint id)
         {
-            var assinatura = assinaturaService.Get(id);
+            var assinatura = AssinaturaDaPessoaLogada(id);
             var assinaturaViewModel = assinatura != null ? AssinaturaMapper.ToViewModel(assinatura) : new AssinaturaViewModel();
 
             PrepararPlanoAtual(assinaturaViewModel.IdPlano);
@@ -120,6 +134,12 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Cancel(AssinaturaViewModel assinaturaViewModel)
         {
+            if (AssinaturaDaPessoaLogada(assinaturaViewModel.Id) == null)
+            {
+                PrepararPlanoAtual(0);
+                return View(new AssinaturaViewModel());
+            }
+
             try
             {
                 assinaturaService.Cancel(assinaturaViewModel.Id);
@@ -136,7 +156,26 @@ namespace ImovelJaWeb.Controllers
                 return View(modelo);
             }
 
-            return RedirectToAction(nameof(Index), new { idPessoa = assinaturaViewModel.IdPessoa });
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Id da pessoa logada, guardado na sessão; zero quando não houver pessoa
+        /// </summary>
+        private uint IdPessoaLogada()
+        {
+            return pessoaLogada.GetIdPessoa() ?? 0;
+        }
+
+        /// <summary>
+        /// Busca a assinatura somente se ela pertencer à pessoa logada
+        /// </summary>
+        /// <param name="id">id da assinatura</param>
+        /// <returns>dados da assinatura ou nulo se não existir ou for de outra pessoa</returns>
+        private Assinatura? AssinaturaDaPessoaLogada(uint id)
+        {
+            var assinatura = assinaturaService.Get(id);
+            return assinatura != null && assinatura.IdPessoa == IdPessoaLogada() ? assinatura : null;
         }
 
         /// <summary>

@@ -9,7 +9,7 @@
 }
 
 <div class="titulo-pagina">
-    <a class="voltar" asp-action="Index" asp-route-idPessoa="@Model.IdPessoaProprietario" aria-label="Voltar para a gestão de imóveis">
+    <a class="voltar" asp-action="Index" aria-label="Voltar para a gestão de imóveis">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
     </a>
     <div>
@@ -31,9 +31,8 @@
         <p class="anuncio__local">@Model.Bairro, @Model.Cidade - @Model.Estado · @Model.Valor.ToString("C0", ptBR)@(aluguel ? "/mês" : "")</p>
 
         <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="acoes-formulario" data-envio-unico>
-            <input type="hidden" name="idPessoa" value="@Model.IdPessoaProprietario" />
             <button type="submit" class="btn btn-reprovar">Excluir</button>
-            <a class="btn btn-outline-primary" asp-action="Index" asp-route-idPessoa="@Model.IdPessoaProprietario">Cancelar</a>
+            <a class="btn btn-outline-primary" asp-action="Index">Cancelar</a>
         </form>
     }
 </div>

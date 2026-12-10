@@ -725,8 +725,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Create_DeveRetornarViewComOProprietarioInformado()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Create(2);
+        var resultado = controller.Create();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -741,6 +744,7 @@ public class ImovelControllerTests
     public void Create_QuandoDadosValidos_DeveCadastrarERedirecionarParaIndex()
     {
         // Arrange
+        Entrar(2);
         var modelo = ObterModelo(0, 2);
         modelo.Nome = "Kitnet mobiliada no Centro";
         modelo.Valor = 550m;
@@ -751,7 +755,7 @@ public class ImovelControllerTests
         var resultado = controller.Create(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 2);
+        VerificarRedirecionamentoParaIndex(resultado);
 
         imovelServiceMock.Verify(
             service => service.Create(It.Is<Imovel>(imovel =>
@@ -764,9 +768,42 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
+    public void Create_QuandoFormularioTrazOutroProprietario_DeveCadastrarParaAPessoaLogada()
+    {
+        // Arrange: o formulário diz que o dono é a pessoa 1, mas quem está logada é a 2
+        Entrar(2);
+        var modelo = ObterModelo(0, 1);
+
+        // Act
+        controller.Create(modelo);
+
+        // Assert
+        imovelServiceMock.Verify(
+            service => service.Create(It.Is<Imovel>(imovel => imovel.IdPessoaProprietario == 2)),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void Pause_QuandoImovelNaoEhDaPessoaLogada_DeveRetornarIndexComMensagemDeErro()
+    {
+        // Arrange: o imóvel 1 é da pessoa 1
+        Entrar(2);
+
+        // Act
+        var resultado = controller.Pause(1, true);
+
+        // Assert
+        var viewResult = VerificarViewComErro<IEnumerable<ImovelViewModel>>(resultado, "Imóvel não encontrado.");
+        Assert.AreEqual(nameof(ImovelController.Index), viewResult.ViewName);
+
+        imovelServiceMock.Verify(service => service.Pause(It.IsAny<uint>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    [TestMethod]
     public void Create_QuandoDadosInvalidos_DeveRetornarViewSemChamarServico()
     {
         // Arrange
+        Entrar(1);
         controller.ModelState.AddModelError(nameof(ImovelViewModel.Nome), "O campo Nome é obrigatório");
         var modelo = ObterModelo(0, 1);
         modelo.Nome = "";
@@ -789,6 +826,7 @@ public class ImovelControllerTests
     public void Create_QuandoLimiteDoPlanoFoiAtingido_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(1);
         const string mensagem = "O plano Básico permite no máximo 1 imóvel(is) anunciado(s).";
 
         imovelServiceMock
@@ -806,6 +844,7 @@ public class ImovelControllerTests
     public void Create_QuandoProprietarioNaoExiste_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(999);
         const string mensagem = "Proprietário não encontrado.";
 
         imovelServiceMock
@@ -824,8 +863,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Edit_QuandoImovelDoProprietarioExiste_DeveRetornarViewComImovel()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Edit(1, 1);
+        var resultado = controller.Edit(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -843,8 +885,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Edit_QuandoImovelNaoExiste_DeveRetornarViewComModeloVazio()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Edit(999, 1);
+        var resultado = controller.Edit(999);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -857,8 +902,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Edit_QuandoImovelNaoEhDoProprietario_DeveRetornarViewComModeloVazio()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.Edit(1, 2);
+        var resultado = controller.Edit(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -872,6 +920,7 @@ public class ImovelControllerTests
     public void Edit_QuandoDadosValidos_DeveEditarERedirecionarParaIndex()
     {
         // Arrange
+        Entrar(1);
         var modelo = ObterModelo();
         modelo.Nome = "Casa reformada no Centro";
         modelo.Valor = 1500m;
@@ -882,7 +931,7 @@ public class ImovelControllerTests
         var resultado = controller.Edit(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 1);
+        VerificarRedirecionamentoParaIndex(resultado);
 
         imovelServiceMock.Verify(
             service => service.Edit(It.Is<Imovel>(imovel =>
@@ -899,6 +948,7 @@ public class ImovelControllerTests
     public void Edit_QuandoDadosInvalidos_DeveRetornarViewSemChamarServico()
     {
         // Arrange
+        Entrar(1);
         controller.ModelState.AddModelError(nameof(ImovelViewModel.Valor), "O campo Valor deve ser maior que zero");
         var modelo = ObterModelo();
         modelo.Valor = 0m;
@@ -920,6 +970,7 @@ public class ImovelControllerTests
     public void Edit_QuandoServicoLancaExcecao_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(1);
         const string mensagem = "Imóvel não encontrado.";
 
         imovelServiceMock
@@ -934,11 +985,11 @@ public class ImovelControllerTests
     }
 
     [TestMethod]
-    public void Edit_QuandoAnuncioNaoPertenceAoProprietario_DeveRetornarViewComMensagemDeErro()
+    public void Edit_QuandoAnuncioNaoPertenceAPessoaLogada_DeveRetornarViewComMensagemDeErro()
     {
-        // Arrange
+        // Arrange: a pessoa 2 envia o formulário do anúncio da pessoa 1
+        Entrar(2);
         var modelo = ObterModelo();
-        modelo.IdPessoaProprietario = 2;
 
         // Act
         var resultado = controller.Edit(modelo);
@@ -952,8 +1003,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Delete_QuandoImovelDoProprietarioExiste_DeveRetornarViewDeConfirmacao()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Delete(1, 1);
+        var resultado = controller.Delete(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -966,8 +1020,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Delete_QuandoImovelNaoExiste_DeveRetornarViewComModeloVazio()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Delete(999, 1);
+        var resultado = controller.Delete(999);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -979,11 +1036,14 @@ public class ImovelControllerTests
     [TestMethod]
     public void Delete_QuandoConfirmado_DeveExcluirERedirecionarParaIndex()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.DeleteConfirmed(1, 1);
+        var resultado = controller.DeleteConfirmed(1);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 1);
+        VerificarRedirecionamentoParaIndex(resultado);
 
         imovelServiceMock.Verify(service => service.Delete(1), Times.Once);
     }
@@ -992,6 +1052,7 @@ public class ImovelControllerTests
     public void Delete_QuandoHaHistoricoDeAluguel_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(1);
         const string mensagem = "Não é possível excluir um imóvel com histórico de aluguel.";
 
         imovelServiceMock
@@ -999,7 +1060,7 @@ public class ImovelControllerTests
             .Throws(new ServiceException(mensagem));
 
         // Act
-        var resultado = controller.DeleteConfirmed(1, 1);
+        var resultado = controller.DeleteConfirmed(1);
 
         // Assert
         var viewResult = VerificarViewComErro<ImovelViewModel>(resultado, mensagem);
@@ -1011,8 +1072,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Delete_QuandoImovelNaoEhDoProprietario_DeveRetornarViewComMensagemDeErro()
     {
+        // Arrange
+        Entrar(2);
+
         // Act
-        var resultado = controller.DeleteConfirmed(1, 2);
+        var resultado = controller.DeleteConfirmed(1);
 
         // Assert
         var viewResult = VerificarViewComErro<ImovelViewModel>(resultado, "Imóvel não encontrado.");
@@ -1026,10 +1090,11 @@ public class ImovelControllerTests
     public void Delete_QuandoDadosInvalidos_DeveRetornarViewSemChamarServico()
     {
         // Arrange
+        Entrar(1);
         controller.ModelState.AddModelError(string.Empty, "Dados inválidos");
 
         // Act
-        var resultado = controller.DeleteConfirmed(1, 1);
+        var resultado = controller.DeleteConfirmed(1);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -1044,11 +1109,14 @@ public class ImovelControllerTests
     [TestMethod]
     public void Pause_QuandoPausa_DevePausarERedirecionarParaIndex()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Pause(1, true, 1);
+        var resultado = controller.Pause(1, true);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 1);
+        VerificarRedirecionamentoParaIndex(resultado);
 
         imovelServiceMock.Verify(service => service.Pause(1, true), Times.Once);
     }
@@ -1056,11 +1124,14 @@ public class ImovelControllerTests
     [TestMethod]
     public void Pause_QuandoRetoma_DeveRetomarERedirecionarParaIndex()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Pause(1, false, 1);
+        var resultado = controller.Pause(1, false);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 1);
+        VerificarRedirecionamentoParaIndex(resultado);
 
         imovelServiceMock.Verify(service => service.Pause(1, false), Times.Once);
     }
@@ -1069,6 +1140,7 @@ public class ImovelControllerTests
     public void Pause_QuandoSituacaoNaoPermite_DeveRetornarIndexComMensagemDeErro()
     {
         // Arrange
+        Entrar(1);
         const string mensagem = "Não é possível pausar um imóvel nesta situação.";
 
         imovelServiceMock
@@ -1080,7 +1152,7 @@ public class ImovelControllerTests
             .Returns(ObterImoveisPendentesDeTeste());
 
         // Act
-        var resultado = controller.Pause(1, true, 1);
+        var resultado = controller.Pause(1, true);
 
         // Assert
         var viewResult = VerificarViewComErro<IEnumerable<ImovelViewModel>>(resultado, mensagem);
@@ -1091,8 +1163,11 @@ public class ImovelControllerTests
     [TestMethod]
     public void Pause_QuandoImovelNaoExiste_DeveRetornarIndexComMensagemDeErro()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
-        var resultado = controller.Pause(999, true, 1);
+        var resultado = controller.Pause(999, true);
 
         // Assert
         var viewResult = VerificarViewComErro<IEnumerable<ImovelViewModel>>(resultado, "Imóvel não encontrado.");
@@ -1107,10 +1182,11 @@ public class ImovelControllerTests
     public void Pause_QuandoDadosInvalidos_DeveRetornarIndexSemChamarServico()
     {
         // Arrange
+        Entrar(1);
         controller.ModelState.AddModelError(string.Empty, "Dados inválidos");
 
         // Act
-        var resultado = controller.Pause(1, true, 1);
+        var resultado = controller.Pause(1, true);
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -1250,14 +1326,18 @@ public class ImovelControllerTests
         };
     }
 
-    private static void VerificarRedirecionamentoParaIndex(ActionResult resultado, uint idPessoa)
+    private void Entrar(uint idPessoa)
+    {
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(idPessoa);
+    }
+
+    private static void VerificarRedirecionamentoParaIndex(ActionResult resultado)
     {
         var redirectResult = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
 
         Assert.IsNull(redirectResult.ControllerName);
         Assert.AreEqual(nameof(ImovelController.Index), redirectResult.ActionName);
-        Assert.IsNotNull(redirectResult.RouteValues);
-        Assert.AreEqual(idPessoa.ToString(), redirectResult.RouteValues["idPessoa"]?.ToString());
+        Assert.IsNull(redirectResult.RouteValues);
     }
 
     private ViewResult VerificarViewComErro<TModelo>(ActionResult resultado, string mensagem)

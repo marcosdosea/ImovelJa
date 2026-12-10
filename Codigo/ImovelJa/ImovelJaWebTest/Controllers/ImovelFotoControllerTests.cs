@@ -49,6 +49,7 @@ public class ImovelFotoControllerTests
     public void Create_QuandoFotosSaoEnviadas_DeveGravarArquivoEMiniaturaNaOrdem()
     {
         // Arrange
+        Entrar(2);
         Imovel? gravado = null;
         var foto = Jpeg();
         var miniatura = Jpeg(12);
@@ -82,6 +83,7 @@ public class ImovelFotoControllerTests
     public void Create_QuandoServicoRecusaAFoto_DeveVoltarComAMensagem()
     {
         // Arrange
+        Entrar(2);
         const string mensagem = "A foto deve ser um arquivo JPEG ou PNG.";
         imovelServiceMock
             .Setup(service => service.Create(It.IsAny<Imovel>()))
@@ -102,6 +104,7 @@ public class ImovelFotoControllerTests
     public void Edit_QuandoFotosSaoAtualizadas_DeveManterAsInformadasEIncluirAsNovas()
     {
         // Arrange
+        Entrar(1);
         List<FotoImovel>? recebidas = null;
         var nova = Jpeg();
         var miniatura = Jpeg(10);
@@ -136,6 +139,9 @@ public class ImovelFotoControllerTests
     [TestMethod]
     public void Edit_QuandoFormularioNaoTrataFotos_DeveEditarSemAlterarAsFotos()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
         var resultado = controller.Edit(ObterModelo());
 
@@ -151,6 +157,7 @@ public class ImovelFotoControllerTests
     public void Edit_QuandoTodasAsFotosSaoRemovidas_DeveEnviarColecaoVazia()
     {
         // Arrange
+        Entrar(1);
         List<FotoImovel>? recebidas = null;
         imovelServiceMock
             .Setup(service => service.Edit(It.IsAny<Imovel>(), It.IsAny<IEnumerable<FotoImovel>>()))
@@ -422,6 +429,11 @@ public class ImovelFotoControllerTests
         imovel.StatusValidacao = validacao;
         imovel.Status = status;
         imovelServiceMock.Setup(service => service.Get(id)).Returns(imovel);
+    }
+
+    private void Entrar(uint idPessoa)
+    {
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(idPessoa);
     }
 
     private static ImovelViewModel ObterModelo(uint id = 1, uint idPessoa = 1)
