@@ -1,0 +1,43 @@
+﻿@model ImovelJaWeb.Models.PainelViewModel
+
+@* Painel do Administrador (Tela_013): ponto de partida dos CSU11, CSU12 e CSU13 *@
+@{
+    ViewData["Title"] = "Painel do Administrador";
+
+    var cards = new[]
+    {
+        (Titulo: "Usuários na Plataforma", Texto: "Gerencie contas, bloqueie ou ative usuários",
+         Quantidade: Model.Usuarios == 1 ? "1 usuário" : $"{Model.Usuarios} usuários", Controller: "Usuario", Acao: "Index",
+         Icone: "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />"),
+        (Titulo: "Análise de Anúncios", Texto: "Valide ou reprove anúncios enviados pelos usuários",
+         Quantidade: Model.AnunciosPendentes == 1 ? "1 pendente" : $"{Model.AnunciosPendentes} pendentes", Controller: "Imovel", Acao: "Review",
+         Icone: "<path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\" />"),
+        (Titulo: "Planos da Plataforma", Texto: "Edite preços e benefícios dos planos disponíveis",
+         Quantidade: Model.PlanosAtivos == 1 ? "1 plano ativo" : $"{Model.PlanosAtivos} planos ativos", Controller: "Plano", Acao: "Index",
+         Icone: "<polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\" />")
+    };
+}
+
+<div class="titulo-pagina">
+    <div>
+        <h1>Painel do Administrador</h1>
+        <p>Gerencie usuários, anúncios e planos da plataforma ImóvelJá.</p>
+    </div>
+</div>
+
+<ul class="painel-admin">
+    @foreach (var card in cards)
+    {
+        <li class="painel-admin__card">
+            <div class="painel-admin__icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">@Html.Raw(card.Icone)</svg>
+            </div>
+            <h2 class="painel-admin__titulo">@card.Titulo</h2>
+            <p class="painel-admin__texto">@card.Texto</p>
+            <span class="selo selo--pequeno">@card.Quantidade</span>
+            <a class="painel-admin__link" asp-controller="@card.Controller" asp-action="@card.Acao">
+                Acessar <span class="visually-hidden">@card.Titulo</span> <span aria-hidden="true">&rarr;</span>
+            </a>
+        </li>
+    }
+</ul>
