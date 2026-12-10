@@ -105,7 +105,7 @@
                         <h1>@NomeExibido(nomeDestinatario)</h1>
                         @if (!string.IsNullOrWhiteSpace(nomeImovel))
                         {
-                            <p>@nomeImovel</p>
+                            <p><a class="conversa__imovel" asp-controller="Imovel" asp-action="Details" asp-route-id="@idImovel">@nomeImovel</a></p>
                         }
                     </div>
                 </header>

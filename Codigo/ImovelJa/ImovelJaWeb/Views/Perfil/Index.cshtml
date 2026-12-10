@@ -1,0 +1,81 @@
+﻿@model ImovelJaWeb.Models.PerfilViewModel
+
+@* Meu Perfil (Tela_009 e Tela_009.1): dados da pessoa logada e o plano atual *@
+@{
+    ViewData["Title"] = "Meu Perfil";
+
+    var juridica = Model.Tipo == "J";
+    var assinatura = ViewData["Assinatura"] as AssinaturaViewModel;
+}
+
+<div class="titulo-pagina">
+    <a class="voltar" asp-controller="Home" asp-action="Index" aria-label="Voltar ao início">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+    </a>
+    <div>
+        <h1>Meu Perfil</h1>
+        <p>Confira e atualize os seus dados</p>
+    </div>
+</div>
+
+@if (TempData["Mensagem"] is string mensagem && !string.IsNullOrWhiteSpace(mensagem))
+{
+    <div class="alert alert-success perfil__aviso" role="status">@mensagem</div>
+}
+
+<form asp-action="Index" method="post" class="painel-formulario perfil" data-envio-unico>
+    <div class="perfil__avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z" /></svg>
+    </div>
+
+    <div class="perfil__campos">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="campo">
+            <label asp-for="Nome" class="form-label">@(juridica ? "Nome da empresa" : "Nome completo")</label>
+            <input asp-for="Nome" class="form-control" autocomplete="name" />
+            <span asp-validation-for="Nome" class="text-danger"></span>
+        </div>
+
+        <div class="campo">
+            <label class="form-label" for="documento">@(juridica ? "CNPJ" : "CPF")</label>
+            <input id="documento" class="form-control" value="@Model.Documento" readonly />
+        </div>
+
+        @if (!juridica)
+        {
+            <div class="campo">
+                <label asp-for="DataNascimento" class="form-label"></label>
+                <input asp-for="DataNascimento" class="form-control" type="date" />
+                <span asp-validation-for="DataNascimento" class="text-danger"></span>
+            </div>
+        }
+
+        <div class="campo">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" readonly />
+        </div>
+
+        <div class="campo">
+            <label asp-for="Telefone" class="form-label">Telefone <span class="conta__opcional">(opcional)</span></label>
+            <input asp-for="Telefone" class="form-control campo-telefone" type="tel" autocomplete="tel" placeholder="(00) 00000-0000" maxlength="15" />
+            <span asp-validation-for="Telefone" class="text-danger"></span>
+        </div>
+
+        <div class="acoes-formulario">
+            <a class="btn btn-outline-primary" asp-controller="Home" asp-action="Index">Voltar</a>
+            <button type="submit" class="btn btn-primary">Salvar alterações</button>
+        </div>
+    </div>
+</form>
+
+@if (assinatura != null)
+{
+    <div class="perfil__plano">
+        <partial name="~/Views/Assinatura/_MeuPlano.cshtml" model="assinatura" />
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -15,6 +15,7 @@ public class AutorizacaoControllersTests
     [DataRow(typeof(ImovelController))]
     [DataRow(typeof(MensagemController))]
     [DataRow(typeof(PagamentoController))]
+    [DataRow(typeof(PerfilController))]
     public void Controller_DoUsuario_DeveExigirLoginSemPapel(Type controller)
     {
         // Act
@@ -27,6 +28,7 @@ public class AutorizacaoControllersTests
     }
 
     [TestMethod]
+    [DataRow(typeof(PainelController))]
     [DataRow(typeof(PlanoController))]
     [DataRow(typeof(UsuarioController))]
     public void Controller_DoAdministrador_DeveExigirOPapelDeAdministrador(Type controller)
