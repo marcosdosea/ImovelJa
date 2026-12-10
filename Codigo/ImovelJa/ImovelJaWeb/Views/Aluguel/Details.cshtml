@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Ver Aluguel";
 
-    var idPessoa = ViewData["IdPessoa"] is uint informado ? informado : Model.IdPessoaInquilino;
     var imovel = Model.Imovel;
     var inquilino = Model.Inquilino;
     var nomeImovel = string.IsNullOrWhiteSpace(imovel?.Nome) ? "Imóvel" : imovel.Nome;
@@ -46,7 +45,7 @@
 }
 
 <div class="titulo-pagina">
-    <a class="voltar" asp-controller="Imovel" asp-action="Index" asp-route-idPessoa="@idPessoa" aria-label="Voltar para os imóveis">
+    <a class="voltar" asp-controller="Imovel" asp-action="Index" aria-label="Voltar para os imóveis">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
     </a>
     <div>
@@ -99,7 +98,7 @@
                 <div class="contrato">
                     <svg class="contrato__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
                     <span class="contrato__nome">contrato</span>
-                    <a class="btn btn-outline-primary btn-sm" asp-action="Contrato" asp-route-id="@Model.Id" asp-route-idPessoa="@idPessoa">
+                    <a class="btn btn-outline-primary btn-sm" asp-action="Contrato" asp-route-id="@Model.Id">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
                         Baixar
                     </a>

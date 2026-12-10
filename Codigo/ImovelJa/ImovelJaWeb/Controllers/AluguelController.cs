@@ -1,5 +1,6 @@
 using Core;
 using Core.Service;
+using ImovelJaWeb.Helpers;
 using ImovelJaWeb.Mappers;
 using ImovelJaWeb.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -17,31 +18,35 @@ namespace ImovelJaWeb.Controllers
         private readonly IPagamentoService pagamentoService;
         private readonly IImovelService imovelService;
         private readonly IPessoaService pessoaService;
+        private readonly IPessoaLogada pessoaLogada;
 
         public AluguelController(
             IAluguelService aluguelService,
             IPagamentoService pagamentoService,
             IImovelService imovelService,
-            IPessoaService pessoaService)
+            IPessoaService pessoaService,
+            IPessoaLogada pessoaLogada)
         {
             this.aluguelService = aluguelService;
             this.pagamentoService = pagamentoService;
             this.imovelService = imovelService;
             this.pessoaService = pessoaService;
+            this.pessoaLogada = pessoaLogada;
         }
 
         // GET: Aluguel/Create?idImovel=5
         public ActionResult Create(uint idImovel)
         {
+            // Só o dono do imóvel vincula um inquilino
             var imovel = imovelService.Get(idImovel);
-            if (imovel == null)
+            if (imovel == null || imovel.IdPessoaProprietario != IdPessoaLogada())
                 return NotFound();
 
             string? erro = VerificarImovel(imovel);
             if (erro != null)
             {
                 TempData["Erro"] = erro;
-                return RedirectToAction("Details", "Imovel", new { id = idImovel, idPessoa = imovel.IdPessoaProprietario });
+                return RedirectToAction("Details", "Imovel", new { id = idImovel });
             }
 
             PrepararPessoa(imovel.IdPessoaProprietario);
@@ -62,7 +67,7 @@ namespace ImovelJaWeb.Controllers
         public ActionResult Create(AluguelViewModel model)
         {
             var imovel = imovelService.Get(model.IdImovel);
-            if (imovel == null)
+            if (imovel == null || imovel.IdPessoaProprietario != IdPessoaLogada())
                 return NotFound();
 
             PrepararPessoa(imovel.IdPessoaProprietario);
@@ -97,7 +102,7 @@ namespace ImovelJaWeb.Controllers
             try
             {
                 uint id = aluguelService.Create(aluguel);
-                return RedirectToAction(nameof(Details), new { id, idPessoa = imovel.IdPessoaProprietario });
+                return RedirectToAction(nameof(Details), new { id });
             }
             catch (ServiceException ex)
             {
@@ -106,9 +111,10 @@ namespace ImovelJaWeb.Controllers
             }
         }
 
-        // GET: Aluguel/Details/5?idPessoa=2
-        public ActionResult Details(uint id, uint idPessoa)
+        // GET: Aluguel/Details/5
+        public ActionResult Details(uint id)
         {
+            var idPessoa = IdPessoaLogada();
             PrepararPessoa(idPessoa);
 
             try
@@ -130,12 +136,12 @@ namespace ImovelJaWeb.Controllers
             }
         }
 
-        // GET: Aluguel/Contrato/5?idPessoa=2
-        public ActionResult Contrato(uint id, uint idPessoa)
+        // GET: Aluguel/Contrato/5
+        public ActionResult Contrato(uint id)
         {
             try
             {
-                var aluguel = BuscarDaPessoa(id, idPessoa);
+                var aluguel = BuscarDaPessoa(id, IdPessoaLogada());
                 if (aluguel == null)
                     return NotFound();
 
@@ -155,14 +161,14 @@ namespace ImovelJaWeb.Controllers
         // GET: Aluguel/Edit/5
         public ActionResult Edit(uint id)
         {
-            var aluguel = aluguelService.Get(id);
+            var aluguel = AluguelDoProprietarioLogado(id);
             if (aluguel == null)
                 return NotFound();
 
             if (aluguel.Status != "A")
             {
                 TempData["Erro"] = "Não é possível editar um aluguel cancelado.";
-                return RedirectToAction(nameof(Details), new { id, idPessoa = DonoDo(aluguel) });
+                return RedirectToAction(nameof(Details), new { id });
             }
 
             return View(MontarModelo(aluguel));
@@ -173,7 +179,7 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit(AluguelViewModel model)
         {
-            var aluguel = aluguelService.Get(model.Id);
+            var aluguel = AluguelDoProprietarioLogado(model.Id);
             if (aluguel == null)
                 return NotFound();
 
@@ -199,7 +205,7 @@ namespace ImovelJaWeb.Controllers
             try
             {
                 aluguelService.Edit(aluguel);
-                return RedirectToAction(nameof(Details), new { id = aluguel.Id, idPessoa = DonoDo(aluguel) });
+                return RedirectToAction(nameof(Details), new { id = aluguel.Id });
             }
             catch (ServiceException ex)
             {
@@ -211,14 +217,14 @@ namespace ImovelJaWeb.Controllers
         // GET: Aluguel/Delete/5
         public ActionResult Delete(uint id)
         {
-            var aluguel = aluguelService.Get(id);
+            var aluguel = AluguelDoProprietarioLogado(id);
             if (aluguel == null)
                 return NotFound();
 
             if (aluguel.Status != "A")
             {
                 TempData["Erro"] = "O aluguel já está cancelado.";
-                return RedirectToAction(nameof(Details), new { id, idPessoa = DonoDo(aluguel) });
+                return RedirectToAction(nameof(Details), new { id });
             }
 
             return View(MontarModelo(aluguel));
@@ -229,20 +235,20 @@ namespace ImovelJaWeb.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult DeleteConfirmed(uint id)
         {
-            var aluguel = aluguelService.Get(id);
+            var aluguel = AluguelDoProprietarioLogado(id);
             if (aluguel == null)
                 return NotFound();
 
             if (aluguel.Status != "A")
             {
                 TempData["Erro"] = "O aluguel já está cancelado.";
-                return RedirectToAction(nameof(Details), new { id, idPessoa = DonoDo(aluguel) });
+                return RedirectToAction(nameof(Details), new { id });
             }
 
             try
             {
                 aluguelService.Delete(id);
-                return RedirectToAction(nameof(Details), new { id, idPessoa = DonoDo(aluguel) });
+                return RedirectToAction(nameof(Details), new { id });
             }
             catch (ServiceException ex)
             {
@@ -283,9 +289,26 @@ namespace ImovelJaWeb.Controllers
                 ?? aluguelService.GetDoProprietario(id, idPessoa);
         }
 
-        private uint DonoDo(Aluguel aluguel)
+        /// <summary>
+        /// Busca o aluguel somente se o imóvel alugado pertencer à pessoa logada
+        /// </summary>
+        /// <param name="id">id do aluguel</param>
+        /// <returns>dados do aluguel ou nulo se não existir ou o imóvel for de outra pessoa</returns>
+        private Aluguel? AluguelDoProprietarioLogado(uint id)
         {
-            return BuscarImovel(aluguel)?.IdPessoaProprietario ?? 0;
+            var aluguel = aluguelService.Get(id);
+            if (aluguel == null || BuscarImovel(aluguel)?.IdPessoaProprietario != IdPessoaLogada())
+                return null;
+
+            return aluguel;
+        }
+
+        /// <summary>
+        /// Id da pessoa logada, guardado na sessão; zero quando não houver pessoa
+        /// </summary>
+        private uint IdPessoaLogada()
+        {
+            return pessoaLogada.GetIdPessoa() ?? 0;
         }
 
         private void IgnorarErrosDoInquilino()
