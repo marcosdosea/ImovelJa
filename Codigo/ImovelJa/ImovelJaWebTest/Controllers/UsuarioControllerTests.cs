@@ -273,6 +273,21 @@ public class UsuarioControllerTests
     }
 
     [TestMethod]
+    public void PessoaViewModel_QuandoCpfETelefoneTemMascara_DeveSerValido()
+    {
+        // Arrange: os campos chegam com a máscara do formulário
+        var modelo = new PessoaViewModel { Id = 1, Tipo = "F", Nome = "Maria José Santos", Cpf = "529.982.247-25", Telefone = "(79) 99812-3456", Status = "A" };
+
+        // Act
+        var resultados = Validar(modelo);
+
+        // Assert
+        Assert.IsFalse(resultados.Any(resultado =>
+            resultado.MemberNames.Contains(nameof(PessoaViewModel.Cpf))
+            || resultado.MemberNames.Contains(nameof(PessoaViewModel.Telefone))));
+    }
+
+    [TestMethod]
     public void PessoaViewModel_QuandoCpfComDigitoVerificadorErrado_DeveSerInvalido()
     {
         // Arrange

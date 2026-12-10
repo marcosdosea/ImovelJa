@@ -73,7 +73,7 @@ namespace ImovelJaWeb.Models
 
         [Display(Name = "CEP")]
         [Required(ErrorMessage = "O campo {0} é obrigatório")]
-        [RegularExpression("^[0-9]{8}$", ErrorMessage = "O campo {0} deve ter 8 dígitos, somente números")]
+        [RegularExpression(@"^\d{5}-?\d{3}$", ErrorMessage = "O campo {0} deve ter 8 dígitos")]
         [Cep(ErrorMessage = "CEP inválido")]
         public string Cep { get; set; } = null!;
 
