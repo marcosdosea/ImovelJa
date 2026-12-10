@@ -35,7 +35,6 @@ namespace ImovelJaWeb.Models
         public string? Cpf { get; set; }
 
         [Display(Name = "CNPJ")]
-        [RegularExpression("^[0-9]{14}$", ErrorMessage = "O campo {0} deve ter 14 dígitos, somente números")]
         [Cnpj(ErrorMessage = "CNPJ inválido")]
         public string? Cnpj { get; set; }
 
