@@ -250,6 +250,37 @@ public class AssinaturaServiceTests
     }
 
     [TestMethod]
+    public void Cancel_QuandoPlanoEhGratuito_DeveLancarServiceException()
+    {
+        // Arrange
+        var id = servicoAssinatura.Create(new Assinatura { IdPessoa = 3, IdPlano = 1 });
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(
+            () => servicoAssinatura.Cancel(id));
+
+        // Assert
+        Assert.AreEqual("O plano Básico é gratuito e não pode ser cancelado.", excecao.Message);
+        Assert.AreEqual("A", servicoAssinatura.Get(id)?.Status);
+    }
+
+    [TestMethod]
+    public void Edit_QuandoTrocaDoBasicoParaOProfissional_DeveCobrarEAtivarONovoPlano()
+    {
+        // Arrange: toda conta nova começa no plano Básico
+        var id = servicoAssinatura.Create(new Assinatura { IdPessoa = 3, IdPlano = 1 });
+
+        // Act
+        servicoAssinatura.Edit(new Assinatura { Id = id, IdPlano = 2 });
+
+        // Assert
+        var assinatura = servicoAssinatura.Get(id);
+        Assert.IsNotNull(assinatura);
+        Assert.AreEqual(2u, assinatura.IdPlano);
+        Assert.AreEqual("A", assinatura.Status);
+    }
+
+    [TestMethod]
     public void Cancel_QuandoAssinaturaNaoExiste_DeveLancarServiceException()
     {
         // Act
