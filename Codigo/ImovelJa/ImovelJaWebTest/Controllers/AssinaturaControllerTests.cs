@@ -101,8 +101,11 @@ public class AssinaturaControllerTests
     [TestMethod]
     public void Create_QuandoAcessado_DeveRetornarViewSomenteComPlanosAtivos()
     {
+        // Arrange
+        Entrar(3);
+
         // Act
-        var resultado = controller.Create(3);
+        var resultado = controller.Create();
 
         // Assert
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
@@ -116,13 +119,14 @@ public class AssinaturaControllerTests
     public void Create_QuandoDadosSaoValidos_DeveRegistrarAssinaturaERedirecionarParaIndex()
     {
         // Arrange
+        Entrar(3);
         var modelo = new AssinaturaViewModel { IdPessoa = 3, IdPlano = 3 };
 
         // Act
         var resultado = controller.Create(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 3);
+        VerificarRedirecionamentoParaIndex(resultado);
         Assert.AreEqual("Imobiliária", controller.TempData["PlanoAtivado"]);
 
         assinaturaServiceMock.Verify(
@@ -135,6 +139,7 @@ public class AssinaturaControllerTests
     public void Create_QuandoModelStateInvalido_DeveRetornarViewSemChamarService()
     {
         // Arrange
+        Entrar(3);
         var modelo = new AssinaturaViewModel { IdPessoa = 3 };
         controller.ModelState.AddModelError(nameof(AssinaturaViewModel.IdPlano), "Selecione um plano");
 
@@ -156,6 +161,7 @@ public class AssinaturaControllerTests
     public void Create_QuandoPagamentoNaoEAutorizado_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(3);
         const string mensagem = "Pagamento não autorizado. Verifique os dados de pagamento e tente novamente.";
 
         assinaturaServiceMock
@@ -178,6 +184,9 @@ public class AssinaturaControllerTests
     [TestMethod]
     public void Edit_QuandoAssinaturaExiste_DeveRetornarViewComAssinaturaEPlanosAtivos()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
         var resultado = controller.Edit(1);
 
@@ -193,6 +202,9 @@ public class AssinaturaControllerTests
     [TestMethod]
     public void Edit_QuandoAssinaturaNaoExiste_DeveRetornarViewComModeloVazio()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
         var resultado = controller.Edit(999);
 
@@ -207,13 +219,14 @@ public class AssinaturaControllerTests
     public void Edit_QuandoDadosSaoValidos_DeveTrocarPlanoERedirecionarParaIndex()
     {
         // Arrange
+        Entrar(1);
         var modelo = new AssinaturaViewModel { Id = 1, IdPessoa = 1, IdPlano = 3 };
 
         // Act
         var resultado = controller.Edit(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 1);
+        VerificarRedirecionamentoParaIndex(resultado);
         Assert.AreEqual("Imobiliária", controller.TempData["PlanoAtivado"]);
 
         assinaturaServiceMock.Verify(
@@ -226,6 +239,7 @@ public class AssinaturaControllerTests
     public void Edit_QuandoPlanoEstaInativo_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(1);
         const string mensagem = "Este plano não está disponível para contratação.";
 
         assinaturaServiceMock
@@ -248,6 +262,9 @@ public class AssinaturaControllerTests
     [TestMethod]
     public void Cancel_QuandoAssinaturaExiste_DeveRetornarViewDeConfirmacaoComPlanoAtual()
     {
+        // Arrange
+        Entrar(1);
+
         // Act
         var resultado = controller.Cancel(1);
 
@@ -266,13 +283,14 @@ public class AssinaturaControllerTests
     public void Cancel_QuandoConfirmado_DeveCancelarERedirecionarParaIndex()
     {
         // Arrange
+        Entrar(1);
         var modelo = new AssinaturaViewModel { Id = 1, IdPessoa = 1 };
 
         // Act
         var resultado = controller.Cancel(modelo);
 
         // Assert
-        VerificarRedirecionamentoParaIndex(resultado, 1);
+        VerificarRedirecionamentoParaIndex(resultado);
 
         assinaturaServiceMock.Verify(
             service => service.Cancel(1),
@@ -283,6 +301,7 @@ public class AssinaturaControllerTests
     public void Cancel_QuandoAssinaturaJaEstaCancelada_DeveRetornarViewComMensagemDeErro()
     {
         // Arrange
+        Entrar(1);
         const string mensagem = "A assinatura já está cancelada.";
 
         assinaturaServiceMock
@@ -301,6 +320,72 @@ public class AssinaturaControllerTests
         Assert.AreEqual(mensagem, ObterMensagemDeErro());
     }
 
+    [TestMethod]
+    public void Create_QuandoFormularioTrazOutraPessoa_DeveRegistrarParaAPessoaLogada()
+    {
+        // Arrange
+        Entrar(3);
+        var modelo = new AssinaturaViewModel { IdPessoa = 1, IdPlano = 3 };
+
+        // Act
+        controller.Create(modelo);
+
+        // Assert
+        assinaturaServiceMock.Verify(
+            service => service.Create(It.Is<Assinatura>(assinatura => assinatura.IdPessoa == 3)),
+            Times.Once);
+    }
+
+    [TestMethod]
+    public void Edit_QuandoAssinaturaEhDeOutraPessoa_DeveRetornarViewComModeloVazio()
+    {
+        // Arrange: a assinatura 1 é da pessoa 1
+        Entrar(2);
+
+        // Act
+        var resultado = controller.Edit(1);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var assinatura = Assert.IsInstanceOfType<AssinaturaViewModel>(viewResult.ViewData.Model);
+        Assert.AreEqual(0u, assinatura.Id);
+    }
+
+    [TestMethod]
+    public void Edit_QuandoEnviaAssinaturaDeOutraPessoa_NaoDeveTrocarOPlano()
+    {
+        // Arrange
+        Entrar(2);
+        var modelo = new AssinaturaViewModel { Id = 1, IdPessoa = 1, IdPlano = 3 };
+
+        // Act
+        var resultado = controller.Edit(modelo);
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var assinatura = Assert.IsInstanceOfType<AssinaturaViewModel>(viewResult.ViewData.Model);
+        Assert.AreEqual(0u, assinatura.Id);
+
+        assinaturaServiceMock.Verify(service => service.Edit(It.IsAny<Assinatura>()), Times.Never);
+    }
+
+    [TestMethod]
+    public void Cancel_QuandoAssinaturaEhDeOutraPessoa_NaoDeveCancelar()
+    {
+        // Arrange
+        Entrar(2);
+
+        // Act
+        var resultado = controller.Cancel(new AssinaturaViewModel { Id = 1, IdPessoa = 1 });
+
+        // Assert
+        var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
+        var assinatura = Assert.IsInstanceOfType<AssinaturaViewModel>(viewResult.ViewData.Model);
+        Assert.AreEqual(0u, assinatura.Id);
+
+        assinaturaServiceMock.Verify(service => service.Cancel(It.IsAny<uint>()), Times.Never);
+    }
+
     private string ObterMensagemDeErro()
     {
         var erros = controller.ModelState.Values
@@ -311,14 +396,18 @@ public class AssinaturaControllerTests
         return erros[0].ErrorMessage;
     }
 
-    private static void VerificarRedirecionamentoParaIndex(ActionResult resultado, uint idPessoa)
+    private void Entrar(uint idPessoa)
+    {
+        pessoaLogadaMock.Setup(pessoa => pessoa.GetIdPessoa()).Returns(idPessoa);
+    }
+
+    private static void VerificarRedirecionamentoParaIndex(ActionResult resultado)
     {
         var redirectResult = Assert.IsInstanceOfType<RedirectToActionResult>(resultado);
 
         Assert.IsNull(redirectResult.ControllerName);
         Assert.AreEqual(nameof(AssinaturaController.Index), redirectResult.ActionName);
-        Assert.IsNotNull(redirectResult.RouteValues);
-        Assert.AreEqual(idPessoa, redirectResult.RouteValues["idPessoa"]);
+        Assert.IsNull(redirectResult.RouteValues);
     }
 
     private static void VerificarPlanosDisponiveis(ViewResult viewResult)
