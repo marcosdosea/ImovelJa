@@ -62,7 +62,7 @@ namespace Service
         /// Cancela a assinatura; os benefícios do plano continuam até a data da próxima cobrança (CSU09)
         /// </summary>
         /// <param name="id">id da assinatura</param>
-        /// <exception cref="ServiceException">assinatura não encontrada ou já cancelada</exception>
+        /// <exception cref="ServiceException">assinatura não encontrada, já cancelada ou de plano gratuito</exception>
         public void Cancel(uint id)
         {
             var assinatura = context.Assinaturas.Find(id)
@@ -70,6 +70,11 @@ namespace Service
 
             if (assinatura.Status == "C")
                 throw new ServiceException("A assinatura já está cancelada.");
+
+            // O plano gratuito é o ponto de partida de toda conta e não tem o que cancelar
+            var plano = context.Planos.Find(assinatura.IdPlano);
+            if (plano != null && plano.Valor == 0)
+                throw new ServiceException($"O plano {plano.Nome} é gratuito e não pode ser cancelado.");
 
             assinatura.Status = "C";
             context.SaveChanges();

@@ -18,11 +18,12 @@ namespace Service
 
         /// <summary>
         /// Cria a conta de uma pessoa (CSU10). Se o CPF ou CNPJ já pertencer a uma pessoa cadastrada como inquilina
-        /// por um proprietário, sem conta, completa esse cadastro em vez de criar outro (RN04)
+        /// por um proprietário, sem conta, completa esse cadastro em vez de criar outro (RN04).
+        /// A conta começa com a assinatura ativa no plano Básico, que é gratuito
         /// </summary>
         /// <param name="pessoa">dados da pessoa</param>
         /// <returns>id da pessoa criada ou completada</returns>
-        /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes ou e-mail, CPF ou CNPJ já cadastrado</exception>
+        /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes, e-mail, CPF ou CNPJ já cadastrado ou plano Básico não cadastrado</exception>
         public uint Create(Pessoa pessoa)
         {
             var cadastrada = ConferirCadastro(pessoa);
@@ -33,6 +34,19 @@ namespace Service
                 context.Add(pessoa);
             else
                 context.Update(pessoa);
+
+            if (cadastrada == null || !context.Assinaturas.Any(a => a.IdPessoa == pessoa.Id))
+            {
+                context.Add(new Assinatura
+                {
+                    IdPessoaNavigation = pessoa,
+                    IdPlano = ObterPlanoBasico().Id,
+                    Status = "A",
+                    DataContratacao = DateTime.Today,
+                    DataProximaCobranca = DateTime.Today.AddMonths(1)
+                });
+            }
+
             context.SaveChanges();
             return pessoa.Id;
         }
@@ -132,7 +146,7 @@ namespace Service
         /// e fica sem o CPF ou o CNPJ do outro tipo de pessoa, para poder ser passado em seguida ao Create
         /// </summary>
         /// <param name="pessoa">dados da pessoa</param>
-        /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes ou e-mail, CPF ou CNPJ já cadastrado</exception>
+        /// <exception cref="ServiceException">e-mail não informado, campos obrigatórios do tipo de pessoa ausentes, e-mail, CPF ou CNPJ já cadastrado ou plano Básico não cadastrado</exception>
         public void VerificarCadastro(Pessoa pessoa)
         {
             ConferirCadastro(pessoa);
@@ -158,7 +172,18 @@ namespace Service
             }
 
             VerificarDados(pessoa);
+            ObterPlanoBasico();
             return cadastrada;
+        }
+
+        /// <summary>
+        /// Busca o plano Básico, em que toda conta nova começa
+        /// </summary>
+        /// <exception cref="ServiceException">plano Básico não cadastrado</exception>
+        private Plano ObterPlanoBasico()
+        {
+            return context.Planos.AsNoTracking().FirstOrDefault(p => p.Nome == "Básico")
+                ?? throw new ServiceException("Plano Básico não cadastrado.");
         }
 
         /// <summary>

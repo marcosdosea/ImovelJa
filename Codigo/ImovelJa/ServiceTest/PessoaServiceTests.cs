@@ -289,6 +289,77 @@ public class PessoaServiceTests
     }
 
     [TestMethod]
+    public void Create_QuandoDadosValidos_DeveCriarAssinaturaAtivaNoPlanoBasico()
+    {
+        // Arrange
+        var nova = new Pessoa
+        {
+            Tipo = "F",
+            Nome = "Ana Souza",
+            Email = "ana.souza@gmail.com",
+            Cpf = "11144477735",
+            DataNascimento = new DateTime(1995, 6, 10)
+        };
+
+        // Act
+        var id = servicoPessoa.Create(nova);
+
+        // Assert
+        var assinatura = contexto.Assinaturas.AsNoTracking().Single(a => a.IdPessoa == id);
+        Assert.AreEqual(1u, assinatura.IdPlano);
+        Assert.AreEqual("A", assinatura.Status);
+        Assert.AreEqual(DateTime.Today, assinatura.DataContratacao);
+        Assert.AreEqual(DateTime.Today.AddMonths(1), assinatura.DataProximaCobranca);
+    }
+
+    [TestMethod]
+    public void Create_QuandoCompletaPessoaSemConta_DeveCriarAssinaturaNoPlanoBasico()
+    {
+        // Arrange: o Carlos foi cadastrado como inquilino, sem conta e sem assinatura
+        var cadastro = new Pessoa
+        {
+            Tipo = "F",
+            Nome = "Carlos Inquilino",
+            Email = "carlos.inquilino@gmail.com",
+            Cpf = "39053344705",
+            DataNascimento = new DateTime(1992, 1, 25)
+        };
+
+        // Act
+        var id = servicoPessoa.Create(cadastro);
+
+        // Assert
+        var assinatura = contexto.Assinaturas.AsNoTracking().Single(a => a.IdPessoa == id);
+        Assert.AreEqual(1u, assinatura.IdPlano);
+        Assert.AreEqual("A", assinatura.Status);
+    }
+
+    [TestMethod]
+    public void Create_QuandoPlanoBasicoNaoEstaCadastrado_DeveLancarServiceExceptionSemGravar()
+    {
+        // Arrange
+        contexto.Planos.Remove(contexto.Planos.Single(p => p.Nome == "Básico"));
+        contexto.SaveChanges();
+        contexto.ChangeTracker.Clear();
+
+        var nova = new Pessoa
+        {
+            Tipo = "F",
+            Nome = "Ana Souza",
+            Email = "ana.souza@gmail.com",
+            Cpf = "11144477735",
+            DataNascimento = new DateTime(1995, 6, 10)
+        };
+
+        // Act
+        var excecao = Assert.ThrowsExactly<ServiceException>(() => servicoPessoa.Create(nova));
+
+        // Assert
+        Assert.AreEqual("Plano Básico não cadastrado.", excecao.Message);
+        Assert.HasCount(6, servicoPessoa.GetAll().ToList());
+    }
+
+    [TestMethod]
     public void VerificarCadastro_QuandoDadosValidos_NaoDeveGravarAPessoa()
     {
         // Arrange
