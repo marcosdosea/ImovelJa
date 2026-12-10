@@ -42,6 +42,7 @@ namespace Service
             PrepararFotosNovas(fotos);
             imovel.FotoImovels = fotos;
 
+            imovel.Cep = Methods.RemoveNaoNumericos(imovel.Cep);
             imovel.Status = "D";
             imovel.StatusValidacao = "P";
             imovel.DataCadastro = DateTime.Now;
@@ -103,7 +104,7 @@ namespace Service
             rastreado.Complemento = imovel.Complemento;
             rastreado.Bairro = imovel.Bairro;
             rastreado.PontoReferencia = imovel.PontoReferencia;
-            rastreado.Cep = imovel.Cep;
+            rastreado.Cep = Methods.RemoveNaoNumericos(imovel.Cep);
             rastreado.Estado = imovel.Estado;
             rastreado.Cidade = imovel.Cidade;
             rastreado.Valor = imovel.Valor;

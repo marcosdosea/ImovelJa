@@ -928,6 +928,35 @@ public class ImovelServiceTests
     }
 
     [TestMethod]
+    public void Create_QuandoCepTemMascara_DeveGravarSoOsNumeros()
+    {
+        // Arrange
+        var imovel = NovoImovel(2);
+        imovel.Cep = "49500-000";
+
+        // Act
+        var id = servicoImovel.Create(imovel);
+
+        // Assert
+        Assert.AreEqual("49500000", servicoImovel.Get(id)?.Cep);
+    }
+
+    [TestMethod]
+    public void Edit_QuandoCepTemMascara_DeveGravarSoOsNumeros()
+    {
+        // Arrange
+        var imovel = servicoImovel.Get(1);
+        Assert.IsNotNull(imovel);
+        imovel.Cep = "49506-036";
+
+        // Act
+        servicoImovel.Edit(imovel);
+
+        // Assert
+        Assert.AreEqual("49506036", servicoImovel.Get(1)?.Cep);
+    }
+
+    [TestMethod]
     public void Create_QuandoFotosSaoValidas_DeveGravarNaOrdemInformada()
     {
         // Arrange
