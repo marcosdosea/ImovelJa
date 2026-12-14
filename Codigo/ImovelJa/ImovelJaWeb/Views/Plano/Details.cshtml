@@ -26,7 +26,7 @@ else
         <partial name="_Card" model="Model" />
     </ul>
 
-    <dl class="ficha">
+    <dl class="ficha dados-pagamento">
         <div>
             <dt>@Html.DisplayNameFor(model => model.Id)</dt>
             <dd>@Model.Id</dd>
@@ -47,9 +47,9 @@ else
             <dt>@Html.DisplayNameFor(model => model.Status)</dt>
             <dd>@PlanoTexto.Situacao(Model.Status)</dd>
         </div>
-        <div class="ficha__largo">
+        <div>
             <dt>@Html.DisplayNameFor(model => model.Beneficios)</dt>
-            <dd class="ficha__texto">@(string.IsNullOrWhiteSpace(Model.Beneficios) ? "—" : Model.Beneficios)</dd>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Beneficios) ? "—" : string.Join(", ", PlanoTexto.Beneficios(Model.Beneficios)))</dd>
         </div>
     </dl>
 }
