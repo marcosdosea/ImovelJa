@@ -42,8 +42,8 @@ else
                     {
                         <span class="selo selo--pequeno">Inativo</span>
                     }
-                    <p class="preco plano__preco m-0" data-preco-exibicao>
-                        <span data-preco-texto>@(gratuito ? "Grátis" : Model.Valor.ToString("C", ptBR))</span><span class="preco__periodo" data-preco-periodo @(gratuito ? "hidden" : null)>/mês</span>
+                    <p class="preco plano__preco m-0">
+                        <span>@(gratuito ? "Grátis" : Model.Valor.ToString("C", ptBR))</span><span class="preco__periodo" @(gratuito ? "hidden" : null)>/mês</span>
                     </p>
                 </div>
                 <span class="plano__divisor" aria-hidden="true"></span>
@@ -63,20 +63,19 @@ else
 
             <div class="plano-edicao__campos">
                 <div asp-validation-summary="ModelOnly"></div>
-                <p class="alerta-regra" data-alerta-basico hidden>O plano Básico deve ter valor zero.</p>
 
                 <div class="campo">
                     <div class="campo__rotulo">
                         <label class="form-label" asp-for="Valor"></label>
                         <span class="campo__dica">— deixe 0 para Grátis</span>
                     </div>
-                    <input asp-for="Valor" class="form-control campo-valor" type="number" step="0.01" lang="en" inputmode="decimal" data-preco-campo value="@preco" />
+                    <input asp-for="Valor" class="form-control campo-valor" type="number" step="0.01" lang="en" inputmode="decimal" value="@preco" />
                     <span asp-validation-for="Valor" class="text-danger"></span>
                 </div>
 
                 <div class="campo beneficios-editor" data-beneficios>
                     <label class="form-label" asp-for="Beneficios"></label>
-                    <textarea asp-for="Beneficios" class="form-control campo-longo beneficios-editor__texto" rows="4"></textarea>
+                    <textarea asp-for="Beneficios" class="form-control campo-longo" rows="4"></textarea>
                     <span asp-validation-for="Beneficios" class="text-danger"></span>
                     <ul class="beneficios-editor__lista" data-beneficios-lista></ul>
                     <div class="beneficios-editor__novo">
