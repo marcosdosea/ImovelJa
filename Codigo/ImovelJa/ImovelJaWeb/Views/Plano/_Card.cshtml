@@ -7,29 +7,29 @@
 }
 
 <li>
-    <article class="plano" aria-labelledby="plano-@Model.Id">
+    <article class="plano@(inativo ? " plano--inativo" : "")" aria-labelledby="plano-@Model.Id">
         <div class="plano__cabecalho">
             <div class="plano__identidade">
                 <h2 class="plano__nome" id="plano-@Model.Id">@Model.Nome</h2>
                 @if (inativo)
                 {
-                    <span class="selo selo--inativo">Inativo</span>
+                    <span class="selo selo--pequeno">Inativo</span>
                 }
-                <span class="plano__divisor" aria-hidden="true"></span>
-                <p class="plano__limite">@PlanoTexto.Limite(Model.LimiteImoveisAnunciados)</p>
+                <p class="preco plano__preco m-0">
+                    @if (gratuito)
+                    {
+                        <span>Grátis</span>
+                    }
+                    else
+                    {
+                        @Model.Valor.ToString("C", ptBR)<span class="preco__periodo">/mês</span>
+                    }
+                </p>
             </div>
-            <p class="preco plano__preco m-0">
-                @if (gratuito)
-                {
-                    <span>Grátis</span>
-                }
-                else
-                {
-                    @Model.Valor.ToString("C", ptBR)<span class="preco__periodo">/mês</span>
-                }
-            </p>
+            <span class="plano__divisor" aria-hidden="true"></span>
+            <p class="plano__limite">@PlanoTexto.Limite(Model.LimiteImoveisAnunciados)</p>
             <div class="plano__acoes">
-                <a class="btn btn-editar" asp-action="Edit" asp-route-id="@Model.Id">
+                <a class="btn btn-neutro" asp-action="Edit" asp-route-id="@Model.Id">
                     Editar<span class="visually-hidden"> @Model.Nome</span>
                 </a>
                 <form asp-action="Activate" method="post" data-envio-unico>
@@ -37,7 +37,7 @@
                     <button type="submit"
                             name="ativo"
                             value="@(inativo ? "true" : "false")"
-                            class="btn @(inativo ? "btn-ativar" : "btn-desativar")">
+                            class="btn @(inativo ? "btn-outline-success" : "btn-reprovar")">
                         @(inativo ? "Ativar" : "Desativar")<span class="visually-hidden"> @Model.Nome</span>
                     </button>
                 </form>

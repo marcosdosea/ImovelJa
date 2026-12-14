@@ -40,18 +40,18 @@ else
                     <h2 class="plano__nome" id="plano-edicao">@Model.Nome</h2>
                     @if (inativo)
                     {
-                        <span class="selo selo--inativo">Inativo</span>
+                        <span class="selo selo--pequeno">Inativo</span>
                     }
-                    <span class="plano__divisor" aria-hidden="true"></span>
-                    <p class="plano__limite">@PlanoTexto.Limite(Model.LimiteImoveisAnunciados)</p>
+                    <p class="preco plano__preco m-0" data-preco-exibicao>
+                        <span data-preco-texto>@(gratuito ? "Grátis" : Model.Valor.ToString("C", ptBR))</span><span class="preco__periodo" data-preco-periodo @(gratuito ? "hidden" : null)>/mês</span>
+                    </p>
                 </div>
-                <p class="preco plano__preco m-0" data-preco-exibicao>
-                    <span data-preco-texto>@(gratuito ? "Grátis" : Model.Valor.ToString("C", ptBR))</span><span class="preco__periodo" data-preco-periodo @(gratuito ? "hidden" : null)>/mês</span>
-                </p>
+                <span class="plano__divisor" aria-hidden="true"></span>
+                <p class="plano__limite">@PlanoTexto.Limite(Model.LimiteImoveisAnunciados)</p>
                 <div class="plano__acoes">
-                    <button type="submit" class="btn btn-salvar">Salvar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
                     <button type="submit"
-                            class="btn @(inativo ? "btn-ativar" : "btn-desativar")"
+                            class="btn @(inativo ? "btn-outline-success" : "btn-reprovar")"
                             formaction="@Url.Action("Activate")"
                             formnovalidate
                             name="ativo"
@@ -70,7 +70,7 @@ else
                         <label class="form-label" asp-for="Valor"></label>
                         <span class="campo__dica">— deixe 0 para Grátis</span>
                     </div>
-                    <input asp-for="Valor" class="form-control campo-preco" type="number" step="0.01" lang="en" inputmode="decimal" data-preco-campo value="@preco" />
+                    <input asp-for="Valor" class="form-control campo-valor" type="number" step="0.01" lang="en" inputmode="decimal" data-preco-campo value="@preco" />
                     <span asp-validation-for="Valor" class="text-danger"></span>
                 </div>
 
@@ -82,7 +82,7 @@ else
                     <div class="beneficios-editor__novo">
                         <label class="visually-hidden" for="novo-beneficio">Adicionar benefício</label>
                         <input id="novo-beneficio" class="form-control" type="text" placeholder="Adicionar benefício..." data-beneficio-novo autocomplete="off" />
-                        <button type="button" class="btn btn-salvar" data-beneficio-adicionar>Adicionar</button>
+                        <button type="button" class="btn btn-primary" data-beneficio-adicionar>Adicionar</button>
                     </div>
                 </div>
             </div>
