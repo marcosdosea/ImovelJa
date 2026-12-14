@@ -497,4 +497,75 @@
 
     document.querySelectorAll("[data-fotos]").forEach(ligarFotos);
 
+    /* Benefícios do plano (Tela_019.2): cada linha do campo vira um item com o
+       botão de remover. O campo continua sendo o que o formulário envia; sem
+       JavaScript, ele aparece e os benefícios são digitados um por linha. */
+    function ligarBeneficios(editor) {
+        var texto = editor.querySelector("textarea");
+        var lista = editor.querySelector("[data-beneficios-lista]");
+        var novo = editor.querySelector("[data-beneficio-novo]");
+        var adicionar = editor.querySelector("[data-beneficio-adicionar]");
+        if (!texto || !lista || !novo || !adicionar) {
+            return;
+        }
+
+        function itens() {
+            return texto.value.split("\n").map(function(item) {
+                return item.trim();
+            }).filter(function(item) {
+                return item !== "";
+            });
+        }
+
+        function mostrar() {
+            lista.replaceChildren();
+            itens().forEach(function(beneficio, posicao) {
+                var item = document.createElement("li");
+                item.className = "beneficios-editor__item";
+
+                var nome = document.createElement("span");
+                nome.textContent = beneficio;
+
+                var remover = document.createElement("button");
+                remover.type = "button";
+                remover.className = "beneficios-editor__remover";
+                remover.textContent = "×";
+                remover.setAttribute("aria-label", "Remover " + beneficio);
+                remover.addEventListener("click", function() {
+                    var restantes = itens();
+                    restantes.splice(posicao, 1);
+                    texto.value = restantes.join("\n");
+                    mostrar();
+                });
+
+                item.append(nome, remover);
+                lista.append(item);
+            });
+        }
+
+        function incluir() {
+            var beneficio = novo.value.trim();
+            if (beneficio === "") {
+                return;
+            }
+            texto.value = itens().concat(beneficio).join("\n");
+            novo.value = "";
+            mostrar();
+            novo.focus();
+        }
+
+        adicionar.addEventListener("click", incluir);
+        novo.addEventListener("keydown", function(evento) {
+            if (evento.key === "Enter") {
+                evento.preventDefault();
+                incluir();
+            }
+        });
+
+        texto.hidden = true;
+        mostrar();
+    }
+
+    document.querySelectorAll("[data-beneficios]").forEach(ligarBeneficios);
+
 })();
