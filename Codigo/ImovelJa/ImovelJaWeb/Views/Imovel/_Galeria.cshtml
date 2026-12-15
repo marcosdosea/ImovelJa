@@ -4,7 +4,7 @@
     var fotos = ViewData["Fotos"] as IList<uint> ?? new List<uint>();
 }
 
-<div class="galeria" aria-label="Fotos do anúncio">
+<div class="galeria" role="region" aria-label="Fotos do anúncio" tabindex="0">
     @if (fotos.Count == 0)
     {
         <div class="galeria__item" aria-hidden="true">
