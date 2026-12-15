@@ -717,28 +717,6 @@ h1 {
     overflow: hidden;
 }
 
-.detalhe-anuncio__capa {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 9rem;
-    overflow: hidden;
-    background-color: #D3DCE3;
-    color: var(--cor-icone);
-}
-
-    .detalhe-anuncio__capa svg {
-        width: 3.5rem;
-        height: 3.5rem;
-    }
-
-    .detalhe-anuncio__capa img {
-        display: block;
-        width: 100%;
-        height: 9rem;
-        object-fit: cover;
-    }
-
 .detalhe-anuncio__corpo {
     padding: 1.5rem 1.25rem;
 }
@@ -846,10 +824,6 @@ h1 {
 
     .estatisticas {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .detalhe-anuncio__capa {
-        height: 14rem;
     }
 
     .detalhe-anuncio__corpo {
@@ -973,18 +947,18 @@ h1 {
         font-size: 1.375rem;
     }
 
+/* Com mais fotos do que cabem, a barra fina embaixo permite passar com o mouse,
+   e as setas do teclado funcionam quando a galeria está em foco */
 .galeria {
     display: flex;
     gap: 0.75rem;
     margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cor-icone) transparent;
 }
-
-    .galeria::-webkit-scrollbar {
-        display: none;
-    }
 
 .galeria__item {
     display: flex;

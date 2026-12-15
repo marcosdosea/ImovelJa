@@ -404,8 +404,6 @@ namespace ImovelJaWeb.Controllers
         private void PrepararGaleria(uint idImovel)
         {
             ViewData["Fotos"] = (imovelService.GetIdsFotos(idImovel) ?? Enumerable.Empty<uint>()).ToList();
-            var comMiniatura = imovelService.GetImoveisComMiniatura(new[] { idImovel });
-            ViewData["TemMiniatura"] = comMiniatura != null && comMiniatura.Any();
         }
 
         /// <summary>
