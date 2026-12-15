@@ -4,7 +4,7 @@
     var fotos = ViewData["Fotos"] as IList<uint> ?? new List<uint>();
 }
 
-<div class="galeria" role="region" aria-label="Fotos do anúncio" tabindex="0">
+<div class="galeria" role="region" aria-label="Fotos do anúncio" tabindex="@(fotos.Count > 1 ? "0" : null)">
     @if (fotos.Count == 0)
     {
         <div class="galeria__item" aria-hidden="true">
@@ -13,10 +13,10 @@
     }
     else
     {
-        foreach (var idFoto in fotos)
+        for (var posicao = 0; posicao < fotos.Count; posicao++)
         {
             <div class="galeria__item">
-                <img src="@Url.Action("Foto", new { id = idFoto })" alt="Foto de @Model.Nome">
+                <img src="@Url.Action("Foto", new { id = fotos[posicao] })" alt="Foto @(posicao + 1) de @Model.Nome">
             </div>
         }
     }
