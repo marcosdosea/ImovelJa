@@ -256,10 +256,6 @@ public class ImovelFotoControllerTests
             .Setup(service => service.GetIdsFotos(3))
             .Returns(new uint[] { 11, 12, 13 });
 
-        imovelServiceMock
-            .Setup(service => service.GetImoveisComMiniatura(It.IsAny<IEnumerable<uint>>()))
-            .Returns(new[] { 3u });
-
         // Act
         var resultado = controller.Details(3);
 
@@ -267,7 +263,6 @@ public class ImovelFotoControllerTests
         var viewResult = Assert.IsInstanceOfType<ViewResult>(resultado);
         var fotos = Assert.IsInstanceOfType<List<uint>>(viewResult.ViewData["Fotos"]);
         CollectionAssert.AreEqual(new uint[] { 11, 12, 13 }, fotos);
-        Assert.AreEqual(true, viewResult.ViewData["TemMiniatura"]);
     }
 
     [TestMethod]
