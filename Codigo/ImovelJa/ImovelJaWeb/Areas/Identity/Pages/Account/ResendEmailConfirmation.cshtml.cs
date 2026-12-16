@@ -66,11 +66,11 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
                 return Page();
             }
 
-            // A mesma mensagem para e-mail cadastrado ou não, para não revelar quem tem conta
+            // A mesma mensagem em todos os casos, para não revelar quem tem conta nem se ela já foi confirmada
             const string mensagemEnviado = "Se o e-mail estiver cadastrado, enviamos um novo link de confirmação. Confira sua caixa de entrada.";
 
             var user = await _userManager.FindByEmailAsync(Input.Email);
-            if (user == null)
+            if (user == null || await _userManager.IsEmailConfirmedAsync(user))
             {
                 StatusMessage = mensagemEnviado;
                 return RedirectToPage();
