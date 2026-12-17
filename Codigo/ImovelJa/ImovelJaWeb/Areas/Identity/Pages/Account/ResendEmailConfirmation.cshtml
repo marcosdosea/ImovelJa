@@ -1,25 +1,27 @@
 ﻿@page
 @model ResendEmailConfirmationModel
 @{
-    ViewData["Title"] = "Resend email confirmation";
+    ViewData["Title"] = "Reenviar confirmação de e-mail";
+    Layout = "_LayoutConta";
 }
 
-<h1>@ViewData["Title"]</h1>
-<h2>Enter your email.</h2>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form method="post">
-            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" aria-required="true" placeholder="name@example.com" />
-                <label asp-for="Input.Email" class="form-label"></label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Resend</button>
-        </form>
+<header class="conta__cabecalho">
+    <h1>Reenviar confirmação de <span class="text-nowrap">e-mail</span></h1>
+    <p>Informe o e-mail da sua conta para receber um novo link de confirmação</p>
+</header>
+
+<partial name="_StatusMessage" model="Model.StatusMessage" />
+
+<form method="post" class="conta__formulario">
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+    <div class="campo">
+        <label asp-for="Input.Email" class="form-label"></label>
+        <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="seu@email.com" />
+        <span asp-validation-for="Input.Email" class="text-danger"></span>
     </div>
-</div>
+    <p class="conta__alternativa">Já confirmou o e-mail? <a asp-page="./Login">Acessar</a></p>
+    <button type="submit" class="btn btn-primary conta__enviar">Reenviar link</button>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

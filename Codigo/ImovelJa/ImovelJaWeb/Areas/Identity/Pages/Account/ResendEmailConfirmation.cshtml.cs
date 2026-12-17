@@ -36,6 +36,9 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
         [BindProperty]
         public InputModel Input { get; set; }
 
+        [TempData]
+        public string StatusMessage { get; set; }
+
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
@@ -46,8 +49,9 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [EmailAddress]
+            [Required(ErrorMessage = "O e-mail é obrigatório.")]
+            [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+            [Display(Name = "E-mail")]
             public string Email { get; set; }
         }
 
@@ -62,11 +66,14 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
                 return Page();
             }
 
+            // A mesma mensagem em todos os casos, para não revelar quem tem conta nem se ela já foi confirmada
+            const string mensagemEnviado = "Se o e-mail estiver cadastrado, enviamos um novo link de confirmação. Confira sua caixa de entrada.";
+
             var user = await _userManager.FindByEmailAsync(Input.Email);
-            if (user == null)
+            if (user == null || await _userManager.IsEmailConfirmedAsync(user))
             {
-                ModelState.AddModelError(string.Empty, "Verification email sent. Please check your email.");
-                return Page();
+                StatusMessage = mensagemEnviado;
+                return RedirectToPage();
             }
 
             var userId = await _userManager.GetUserIdAsync(user);
@@ -75,7 +82,7 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
             var callbackUrl = Url.Page(
                 "/Account/ConfirmEmail",
                 pageHandler: null,
-                values: new { userId = userId, code = code },
+                values: new { area = "Identity", userId = userId, code = code },
                 protocol: Request.Scheme);
             var storedEmail = await _userManager.GetEmailAsync(user);
             if (string.IsNullOrEmpty(storedEmail))
@@ -83,13 +90,11 @@ namespace ImovelJaWeb.Areas.Identity.Pages.Account
                 throw new InvalidOperationException("Users must have an email.");
             }
 
-            await _emailSender.SendEmailAsync(
-                storedEmail,
-                "Confirm your email",
-                $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+            await _emailSender.SendEmailAsync(storedEmail, "Confirme seu e-mail",
+                $"Para ativar sua conta no ImóvelJá, <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clique aqui</a>.");
 
-            ModelState.AddModelError(string.Empty, "Verification email sent. Please check your email.");
-            return Page();
+            StatusMessage = mensagemEnviado;
+            return RedirectToPage();
         }
     }
 }
